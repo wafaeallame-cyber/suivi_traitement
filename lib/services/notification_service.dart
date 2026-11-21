@@ -41,6 +41,10 @@ class NotificationService {
   static bool vibration = true;
   static int advanceMinutes = 0;
 
+  static String _snoozeKeyForDose(int priseId) {
+    return 'snooze_dose_$priseId';
+  }
+
   static String _translate(
     String language, {
     required String ar,
@@ -94,14 +98,17 @@ class NotificationService {
       final timeZoneName =
           await FlutterTimezone.getLocalTimezone();
 
-      tz.setLocalLocation(tz.getLocation(timeZoneName));
+      final locationName =
+          timeZoneName == 'GMT' || timeZoneName == 'UTC'
+              ? 'Africa/Casablanca'
+              : timeZoneName;
+
+      tz.setLocalLocation(tz.getLocation(locationName));
 
       debugPrint('PHONE TIMEZONE: $timeZoneName');
+      debugPrint('APP TIMEZONE: $locationName');
     } catch (e) {
-      tz.setLocalLocation(
-        tz.getLocation('Africa/Casablanca'),
-      );
-
+      tz.setLocalLocation(tz.getLocation('Africa/Casablanca'));
       debugPrint('TIMEZONE FALLBACK: Africa/Casablanca');
       debugPrint('TIMEZONE ERROR: $e');
     }
@@ -281,8 +288,7 @@ class NotificationService {
     }
   }
 
-  /// يحدّث التذكيرات دون إلغاء وإعادة برمجة كل الإشعارات.
-  /// forceReschedule يُستخدم عند تغيير إعدادات التذكير أو اللغة.
+  /// يحدّث التذكيرات مع الحفاظ على وقت التأجيل.
   static Future<void> refreshReminders({
     bool forceReschedule = false,
   }) async {
@@ -293,6 +299,7 @@ class NotificationService {
     }
 
     final language = await _getLanguage();
+    final prefs = await SharedPreferences.getInstance();
     final db = await DatabaseHelper.instance.database;
 
     final rows = await db.rawQuery('''
@@ -344,10 +351,36 @@ class NotificationService {
 
       if (dateHeure == null) continue;
 
-      final scheduledDate = tz.TZDateTime.from(
+      final originalDate = tz.TZDateTime.from(
         dateHeure,
         tz.local,
       ).subtract(Duration(minutes: advanceMinutes));
+
+      // Diagnostic temporaire du توقيت الجرعة
+      debugPrint('DOSE ID: $priseId');
+      debugPrint('SAVED DATE: $dateString');
+      debugPrint('SCHEDULED DATE: $originalDate');
+
+      final snoozeKey = _snoozeKeyForDose(priseId);
+      final snoozeTimestamp = prefs.getInt(snoozeKey);
+
+      late final tz.TZDateTime scheduledDate;
+
+      if (snoozeTimestamp != null) {
+        final snoozeDate = tz.TZDateTime.from(
+          DateTime.fromMillisecondsSinceEpoch(snoozeTimestamp),
+          tz.local,
+        );
+
+        if (snoozeDate.isAfter(now)) {
+          scheduledDate = snoozeDate;
+        } else {
+          await prefs.remove(snoozeKey);
+          scheduledDate = originalDate;
+        }
+      } else {
+        scheduledDate = originalDate;
+      }
 
       if (!scheduledDate.isAfter(now)) continue;
 
@@ -464,11 +497,14 @@ class NotificationService {
       await _initializeTimezone();
       await loadSettings();
 
+      final prefs = await SharedPreferences.getInstance();
       final notificationId = _notificationIdForDose(priseId);
+      final snoozeKey = _snoozeKeyForDose(priseId);
       final actionId = response.actionId;
 
       if (actionId == _actionIgnorer) {
         await notifications.cancel(id: notificationId);
+        await prefs.remove(snoozeKey);
         return;
       }
 
@@ -476,6 +512,7 @@ class NotificationService {
 
       if (doseDetails == null) {
         await notifications.cancel(id: notificationId);
+        await prefs.remove(snoozeKey);
         return;
       }
 
@@ -483,6 +520,7 @@ class NotificationService {
 
       if (statut != 'planifiee') {
         await notifications.cancel(id: notificationId);
+        await prefs.remove(snoozeKey);
         return;
       }
 
@@ -495,6 +533,7 @@ class NotificationService {
         );
 
         await notifications.cancel(id: notificationId);
+        await prefs.remove(snoozeKey);
         await refreshReminders();
 
         return;
@@ -534,6 +573,13 @@ class NotificationService {
 
     final nouvelleDate = tz.TZDateTime.now(tz.local).add(
       const Duration(minutes: 10),
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setInt(
+      _snoozeKeyForDose(priseId),
+      nouvelleDate.millisecondsSinceEpoch,
     );
 
     final title = _translate(

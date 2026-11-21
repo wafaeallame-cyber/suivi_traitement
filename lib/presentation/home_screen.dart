@@ -14,11 +14,6 @@ import 'suivi_prises_screen.dart';
 import 'medicament_providers.dart';
 import 'traitement_providers.dart';
 
-const Color _green = Color(0xFF397D70);
-const Color _darkGreen = Color(0xFF24594F);
-const Color _background = Color(0xFFF5F8F6);
-const Color _cream = Color(0xFFEAF2ED);
-
 final profilAccueilProvider =
     FutureProvider<Map<String, dynamic>?>((ref) {
   return DatabaseHelper.instance.getProfil();
@@ -30,6 +25,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
 
     final statistiques = ref.watch(statistiquesProvider);
     final medicaments = ref.watch(medicamentsProvider);
@@ -38,10 +34,10 @@ class HomeScreen extends ConsumerWidget {
     final toutesLesPrises = ref.watch(toutesLesPrisesProvider);
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: colors.surface,
       body: SafeArea(
         child: RefreshIndicator(
-          color: _green,
+          color: colors.primary,
           onRefresh: () async {
             ref.invalidate(profilAccueilProvider);
             ref.invalidate(statistiquesProvider);
@@ -71,9 +67,9 @@ class HomeScreen extends ConsumerWidget {
                         children: [
                           Text(
                             l.appTitle,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: _green,
+                              color: colors.primary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -81,18 +77,18 @@ class HomeScreen extends ConsumerWidget {
                           profil.when(
                             loading: () => Text(
                               l.home,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 25,
                                 fontWeight: FontWeight.bold,
-                                color: _darkGreen,
+                                color: colors.onSurface,
                               ),
                             ),
                             error: (_, __) => Text(
                               l.home,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 25,
                                 fontWeight: FontWeight.bold,
-                                color: _darkGreen,
+                                color: colors.onSurface,
                               ),
                             ),
                             data: (data) {
@@ -108,10 +104,10 @@ class HomeScreen extends ConsumerWidget {
                                     : l.greeting(prenom),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 25,
                                   fontWeight: FontWeight.bold,
-                                  color: _darkGreen,
+                                  color: colors.onSurface,
                                 ),
                               );
                             },
@@ -120,12 +116,23 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     profil.when(
-                      loading: () => _profileButton(context, ref, null),
-                      error: (_, __) => _profileButton(context, ref, null),
+                      loading: () => _profileButton(
+                        context,
+                        ref,
+                        null,
+                        colors,
+                      ),
+                      error: (_, __) => _profileButton(
+                        context,
+                        ref,
+                        null,
+                        colors,
+                      ),
                       data: (data) => _profileButton(
                         context,
                         ref,
                         data?['photo']?.toString(),
+                        colors,
                       ),
                     ),
                   ],
@@ -138,15 +145,18 @@ class HomeScreen extends ConsumerWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [_green, _darkGreen],
+                    gradient: LinearGradient(
+                      colors: [
+                        colors.primary,
+                        colors.primary.withOpacity(0.75),
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: _green.withOpacity(0.20),
+                        color: colors.primary.withOpacity(0.20),
                         blurRadius: 18,
                         offset: const Offset(0, 8),
                       ),
@@ -155,16 +165,16 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.favorite_outline_rounded,
-                        color: Colors.white,
+                        color: colors.onPrimary,
                         size: 30,
                       ),
                       const SizedBox(height: 14),
                       Text(
                         l.homeHeroTitle,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: colors.onPrimary,
                           fontSize: 21,
                           fontWeight: FontWeight.bold,
                         ),
@@ -173,7 +183,7 @@ class HomeScreen extends ConsumerWidget {
                       Text(
                         l.homeHeroDescription,
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.88),
+                          color: colors.onPrimary.withOpacity(0.88),
                           fontSize: 13,
                           height: 1.5,
                         ),
@@ -181,16 +191,16 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 18),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.health_and_safety_outlined,
-                            color: Colors.white,
+                            color: colors.onPrimary,
                             size: 19,
                           ),
                           const SizedBox(width: 8),
                           Text(
                             l.appTitle,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: colors.onPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -202,33 +212,38 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 26),
 
-                _sectionTitle(l.dailyTracking),
+                _sectionTitle(l.dailyTracking, colors),
                 const SizedBox(height: 14),
 
                 toutesLesPrises.when(
-                  loading: () => _loadingCard(),
-                  error: (_, __) => _errorCard(l.error),
-                  data: (prises) => _dailySummary(prises, l),
+                  loading: () => _loadingCard(colors),
+                  error: (_, __) => _errorCard(l.error, colors),
+                  data: (prises) => _dailySummary(prises, l, colors),
                 ),
 
                 const SizedBox(height: 24),
 
-                _sectionTitle(l.nextDose),
+                _sectionTitle(l.nextDose, colors),
                 const SizedBox(height: 14),
 
                 toutesLesPrises.when(
-                  loading: () => _loadingCard(),
-                  error: (_, __) => _errorCard(l.error),
+                  loading: () => _loadingCard(colors),
+                  error: (_, __) => _errorCard(l.error, colors),
                   data: (prises) => traitements.when(
-                    loading: () => _loadingCard(),
-                    error: (_, __) => _errorCard(l.error),
-                    data: (items) => _nextDoseCard(prises, items, l),
+                    loading: () => _loadingCard(colors),
+                    error: (_, __) => _errorCard(l.error, colors),
+                    data: (items) => _nextDoseCard(
+                      prises,
+                      items,
+                      l,
+                      colors,
+                    ),
                   ),
                 ),
 
                 const SizedBox(height: 26),
 
-                _sectionTitle(l.quickAccess),
+                _sectionTitle(l.quickAccess, colors),
                 const SizedBox(height: 14),
 
                 Row(
@@ -238,7 +253,8 @@ class HomeScreen extends ConsumerWidget {
                         context,
                         icon: Icons.medication_outlined,
                         title: l.myMedications,
-                        color: const Color(0xFF4D8D80),
+                        color: colors.primary,
+                        colors: colors,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -256,7 +272,8 @@ class HomeScreen extends ConsumerWidget {
                         context,
                         icon: Icons.medical_services_outlined,
                         title: l.myTreatments,
-                        color: const Color(0xFF648B75),
+                        color: colors.secondary,
+                        colors: colors,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -274,7 +291,8 @@ class HomeScreen extends ConsumerWidget {
                         context,
                         icon: Icons.calendar_month_outlined,
                         title: l.medicationTracking,
-                        color: const Color(0xFF779B8B),
+                        color: colors.tertiary,
+                        colors: colors,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -291,24 +309,25 @@ class HomeScreen extends ConsumerWidget {
 
                 const SizedBox(height: 28),
 
-                _sectionTitle(l.statistics),
+                _sectionTitle(l.statistics, colors),
                 const SizedBox(height: 14),
 
                 medicaments.when(
-                  loading: () => _loadingCard(),
-                  error: (_, __) => _errorCard(l.error),
+                  loading: () => _loadingCard(colors),
+                  error: (_, __) => _errorCard(l.error, colors),
                   data: (items) => _summaryCard(
                     icon: Icons.medication_outlined,
                     title: l.myMedications,
                     value: '${items.length}',
+                    colors: colors,
                   ),
                 ),
 
                 const SizedBox(height: 12),
 
                 statistiques.when(
-                  loading: () => _loadingCard(),
-                  error: (_, __) => _errorCard(l.error),
+                  loading: () => _loadingCard(colors),
+                  error: (_, __) => _errorCard(l.error, colors),
                   data: (stats) => Column(
                     children: [
                       Row(
@@ -318,6 +337,7 @@ class HomeScreen extends ConsumerWidget {
                               icon: Icons.assignment_outlined,
                               title: l.allTreatments,
                               value: '${stats.nombreTraitements}',
+                              colors: colors,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -326,6 +346,7 @@ class HomeScreen extends ConsumerWidget {
                               icon: Icons.check_circle_outline,
                               title: l.takenDoses,
                               value: '${stats.prisesEffectuees}',
+                              colors: colors,
                             ),
                           ),
                         ],
@@ -336,11 +357,13 @@ class HomeScreen extends ConsumerWidget {
                         title: l.missedDoses,
                         value: '${stats.prisesOubliees}',
                         fullWidth: true,
+                        colors: colors,
                       ),
                       const SizedBox(height: 18),
                       _adherenceCard(
                         l.globalAdherenceRate,
                         stats.tauxObservance,
+                        colors,
                       ),
                     ],
                   ),
@@ -357,6 +380,7 @@ class HomeScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String? photoPath,
+    ColorScheme colors,
   ) {
     final photoExiste = photoPath != null &&
         photoPath.isNotEmpty &&
@@ -371,17 +395,17 @@ class HomeScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: _green, width: 2),
+          border: Border.all(color: colors.primary, width: 2),
         ),
         child: CircleAvatar(
           radius: 25,
-          backgroundColor: _cream,
+          backgroundColor: colors.primaryContainer,
           backgroundImage:
               photoExiste ? FileImage(File(photoPath)) : null,
           child: !photoExiste
-              ? const Icon(
+              ? Icon(
                   Icons.person_rounded,
-                  color: _green,
+                  color: colors.onPrimaryContainer,
                   size: 28,
                 )
               : null,
@@ -390,13 +414,13 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _sectionTitle(String title) {
+  Widget _sectionTitle(String title, ColorScheme colors) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 19,
         fontWeight: FontWeight.bold,
-        color: _darkGreen,
+        color: colors.onSurface,
       ),
     );
   }
@@ -404,6 +428,7 @@ class HomeScreen extends ConsumerWidget {
   Widget _dailySummary(
     List<PrisePlanifiee> prises,
     AppLocalizations l,
+    ColorScheme colors,
   ) {
     final now = DateTime.now();
 
@@ -426,11 +451,11 @@ class HomeScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.035),
+            color: colors.shadow.withOpacity(0.035),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -445,7 +470,8 @@ class HomeScreen extends ConsumerWidget {
                   icon: Icons.check_circle_outline,
                   label: l.performed,
                   value: effectuees,
-                  color: _green,
+                  color: colors.primary,
+                  textColor: colors.onSurface,
                 ),
               ),
               Expanded(
@@ -454,6 +480,7 @@ class HomeScreen extends ConsumerWidget {
                   label: l.remaining,
                   value: restantes,
                   color: const Color(0xFFB28A43),
+                  textColor: colors.onSurface,
                 ),
               ),
               Expanded(
@@ -462,6 +489,7 @@ class HomeScreen extends ConsumerWidget {
                   label: l.missed,
                   value: oubliees,
                   color: const Color(0xFFB75B5B),
+                  textColor: colors.onSurface,
                 ),
               ),
             ],
@@ -474,9 +502,9 @@ class HomeScreen extends ConsumerWidget {
                   ? 0
                   : effectuees / aujourdHui.length,
               minHeight: 9,
-              backgroundColor: _cream,
+              backgroundColor: colors.primaryContainer,
               valueColor:
-                  const AlwaysStoppedAnimation(_green),
+                  AlwaysStoppedAnimation(colors.primary),
             ),
           ),
           const SizedBox(height: 8),
@@ -484,9 +512,9 @@ class HomeScreen extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               l.scheduledToday(aujourdHui.length),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey,
+                color: colors.onSurfaceVariant,
               ),
             ),
           ),
@@ -500,6 +528,7 @@ class HomeScreen extends ConsumerWidget {
     required String label,
     required int value,
     required Color color,
+    required Color textColor,
   }) {
     return Column(
       children: [
@@ -517,9 +546,9 @@ class HomeScreen extends ConsumerWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
-            color: _darkGreen,
+            color: textColor,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -531,6 +560,7 @@ class HomeScreen extends ConsumerWidget {
     List<PrisePlanifiee> prises,
     List<Traitement> traitements,
     AppLocalizations l,
+    ColorScheme colors,
   ) {
     final now = DateTime.now();
 
@@ -546,22 +576,22 @@ class HomeScreen extends ConsumerWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: colors.surfaceContainer,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_outline,
-              color: _green,
+              color: colors.primary,
               size: 28,
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 l.noUpcomingDose,
-                style: const TextStyle(
-                  color: _darkGreen,
+                style: TextStyle(
+                  color: colors.onSurface,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -601,14 +631,14 @@ class HomeScreen extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: _green.withOpacity(0.12),
+          color: colors.primary.withOpacity(0.12),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.035),
+            color: colors.shadow.withOpacity(0.035),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -619,12 +649,12 @@ class HomeScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: _cream,
+              color: colors.primaryContainer,
               borderRadius: BorderRadius.circular(17),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.medication_outlined,
-              color: _green,
+              color: colors.onPrimaryContainer,
               size: 30,
             ),
           ),
@@ -637,17 +667,17 @@ class HomeScreen extends ConsumerWidget {
                   nomMedicament,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: _darkGreen,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   '$dateTexte • $heure',
-                  style: const TextStyle(
-                    color: _green,
+                  style: TextStyle(
+                    color: colors.primary,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -659,13 +689,13 @@ class HomeScreen extends ConsumerWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: _cream,
+                    color: colors.primaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     l.upcoming,
-                    style: const TextStyle(
-                      color: _darkGreen,
+                    style: TextStyle(
+                      color: colors.onPrimaryContainer,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                     ),
@@ -684,10 +714,11 @@ class HomeScreen extends ConsumerWidget {
     required IconData icon,
     required String title,
     required Color color,
+    required ColorScheme colors,
     required VoidCallback onTap,
   }) {
     return Material(
-      color: Colors.white,
+      color: colors.surfaceContainer,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -713,10 +744,10 @@ class HomeScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: _darkGreen,
+                  color: colors.onSurface,
                 ),
               ),
             ],
@@ -730,31 +761,32 @@ class HomeScreen extends ConsumerWidget {
     required IconData icon,
     required String title,
     required String value,
+    required ColorScheme colors,
   }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
-          _iconContainer(icon, _green),
+          _iconContainer(icon, colors.primary, colors),
           const SizedBox(width: 14),
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                color: _darkGreen,
+              style: TextStyle(
+                color: colors.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           Text(
             value,
-            style: const TextStyle(
-              color: _green,
+            style: TextStyle(
+              color: colors.primary,
               fontSize: 23,
               fontWeight: FontWeight.bold,
             ),
@@ -768,33 +800,34 @@ class HomeScreen extends ConsumerWidget {
     required IconData icon,
     required String title,
     required String value,
+    required ColorScheme colors,
     bool fullWidth = false,
   }) {
     return Container(
       width: fullWidth ? double.infinity : null,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
-          _iconContainer(icon, _green),
+          _iconContainer(icon, colors.primary, colors),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: _darkGreen,
+                color: colors.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           Text(
             value,
-            style: const TextStyle(
-              color: _green,
+            style: TextStyle(
+              color: colors.primary,
               fontSize: 21,
               fontWeight: FontWeight.bold,
             ),
@@ -804,12 +837,16 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _adherenceCard(String title, double taux) {
+  Widget _adherenceCard(
+    String title,
+    double taux,
+    ColorScheme colors,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -817,27 +854,27 @@ class HomeScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.favorite_rounded,
-                color: _green,
+                color: colors.primary,
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
-                    color: _darkGreen,
+                    color: colors.onSurface,
                   ),
                 ),
               ),
               Text(
                 '${taux.toStringAsFixed(0)}%',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: _green,
+                  color: colors.primary,
                 ),
               ),
             ],
@@ -848,9 +885,9 @@ class HomeScreen extends ConsumerWidget {
             child: LinearProgressIndicator(
               value: (taux / 100).clamp(0.0, 1.0),
               minHeight: 10,
-              backgroundColor: _cream,
+              backgroundColor: colors.primaryContainer,
               valueColor:
-                  const AlwaysStoppedAnimation(_green),
+                  AlwaysStoppedAnimation(colors.primary),
             ),
           ),
         ],
@@ -858,45 +895,56 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _iconContainer(IconData icon, Color color) {
+  Widget _iconContainer(
+    IconData icon,
+    Color color,
+    ColorScheme colors,
+  ) {
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: _cream,
+        color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Icon(icon, color: color, size: 23),
+      child: Icon(
+        icon,
+        color: color,
+        size: 23,
+      ),
     );
   }
 
-  Widget _loadingCard() {
+  Widget _loadingCard(ColorScheme colors) {
     return Container(
       height: 75,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const SizedBox(
+      child: SizedBox(
         width: 22,
         height: 22,
         child: CircularProgressIndicator(
-          color: _green,
+          color: colors.primary,
           strokeWidth: 2,
         ),
       ),
     );
   }
 
-  Widget _errorCard(String message) {
+  Widget _errorCard(String message, ColorScheme colors) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(message),
+      child: Text(
+        message,
+        style: TextStyle(color: colors.onSurface),
+      ),
     );
   }
 }

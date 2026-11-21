@@ -10,11 +10,6 @@ import '../domain/medicament.dart';
 import '../l10n/app_localizations.dart';
 import 'medicament_providers.dart';
 
-const Color _green = Color(0xFF397D70);
-const Color _darkGreen = Color(0xFF24594F);
-const Color _background = Color(0xFFF5F8F6);
-const Color _cream = Color(0xFFEAF2ED);
-
 class MedicamentFormScreen extends ConsumerStatefulWidget {
   final Medicament? medicament;
 
@@ -47,6 +42,8 @@ class _MedicamentFormScreenState
   bool _enregistrement = false;
 
   bool get _modification => widget.medicament != null;
+
+  ColorScheme get _colors => Theme.of(context).colorScheme;
 
   final List<String> _unites = [
     'comprimé',
@@ -150,14 +147,7 @@ class _MedicamentFormScreenState
       helpText: l.expiryDate,
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _green,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: _darkGreen,
-            ),
-          ),
+          data: Theme.of(context),
           child: child!,
         );
       },
@@ -251,16 +241,20 @@ class _MedicamentFormScreenState
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: _cream,
+              color: _colors.primaryContainer,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, color: _green, size: 19),
+            child: Icon(
+              icon,
+              color: _colors.primary,
+              size: 19,
+            ),
           ),
           const SizedBox(width: 10),
           Text(
             title,
-            style: const TextStyle(
-              color: _darkGreen,
+            style: TextStyle(
+              color: _colors.onSurface,
               fontWeight: FontWeight.bold,
               fontSize: 15,
             ),
@@ -274,10 +268,10 @@ class _MedicamentFormScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: _colors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFFE5ECE7),
+          color: _colors.outlineVariant,
         ),
         boxShadow: [
           BoxShadow(
@@ -307,34 +301,34 @@ class _MedicamentFormScreenState
       suffixText: suffixText,
       alignLabelWithHint: alignLabelWithHint,
       filled: true,
-      fillColor: _background,
+      fillColor: _colors.surfaceContainerHighest,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 14,
         vertical: 15,
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Color(0xFFE1EAE4),
+        borderSide: BorderSide(
+          color: _colors.outlineVariant,
         ),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Color(0xFFE1EAE4),
+        borderSide: BorderSide(
+          color: _colors.outlineVariant,
         ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: _green,
+        borderSide: BorderSide(
+          color: _colors.primary,
           width: 1.5,
         ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: Colors.red,
+        borderSide: BorderSide(
+          color: _colors.error,
         ),
       ),
     );
@@ -353,7 +347,9 @@ class _MedicamentFormScreenState
       ),
       decoration: _decoration(
         label: label,
-        prefixIcon: icon == null ? null : Icon(icon, color: _green),
+        prefixIcon: icon == null
+            ? null
+            : Icon(icon, color: _colors.primary),
       ),
       validator: (value) => _validerNombre(value, label, l),
     );
@@ -367,15 +363,15 @@ class _MedicamentFormScreenState
     final l = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: _colors.surface,
       appBar: AppBar(
-        backgroundColor: _background,
-        foregroundColor: _darkGreen,
+        backgroundColor: _colors.surface,
+        foregroundColor: _colors.onSurface,
         elevation: 0,
         title: Text(
           _modification ? l.editMedication : l.newMedication,
-          style: const TextStyle(
-            color: _darkGreen,
+          style: TextStyle(
+            color: _colors.onSurface,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
@@ -398,10 +394,10 @@ class _MedicamentFormScreenState
                           width: 116,
                           height: 116,
                           decoration: BoxDecoration(
-                            color: _cream,
+                            color: _colors.primaryContainer,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: _green.withOpacity(0.25),
+                              color: _colors.primary.withOpacity(0.25),
                               width: 2,
                             ),
                             image: _imageExiste
@@ -412,22 +408,22 @@ class _MedicamentFormScreenState
                                 : null,
                           ),
                           child: !_imageExiste
-                              ? const Icon(
+                              ? Icon(
                                   Icons.medication_outlined,
-                                  color: _green,
+                                  color: _colors.primary,
                                   size: 48,
                                 )
                               : null,
                         ),
                         Container(
                           padding: const EdgeInsets.all(9),
-                          decoration: const BoxDecoration(
-                            color: _green,
+                          decoration: BoxDecoration(
+                            color: _colors.primary,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.camera_alt_outlined,
-                            color: Colors.white,
+                            color: _colors.onPrimary,
                             size: 18,
                           ),
                         ),
@@ -437,8 +433,8 @@ class _MedicamentFormScreenState
                   const SizedBox(height: 12),
                   Text(
                     l.addMedicationPhoto,
-                    style: const TextStyle(
-                      color: _darkGreen,
+                    style: TextStyle(
+                      color: _colors.onSurface,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -447,7 +443,7 @@ class _MedicamentFormScreenState
                   Text(
                     l.tapToChoosePhoto,
                     style: TextStyle(
-                      color: Colors.grey,
+                      color: _colors.onSurfaceVariant,
                       fontSize: 11,
                     ),
                   ),
@@ -469,9 +465,9 @@ class _MedicamentFormScreenState
                     controller: _nomController,
                     decoration: _decoration(
                       label: l.name,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.edit_outlined,
-                        color: _green,
+                        color: _colors.primary,
                       ),
                     ),
                     validator: (value) {
@@ -486,9 +482,9 @@ class _MedicamentFormScreenState
                     controller: _formeController,
                     decoration: _decoration(
                       label: l.form,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.category_outlined,
-                        color: _green,
+                        color: _colors.primary,
                       ),
                     ),
                     validator: (value) {
@@ -503,9 +499,9 @@ class _MedicamentFormScreenState
                     controller: _dosageController,
                     decoration: _decoration(
                       label: l.dosage,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.scale_outlined,
-                        color: _green,
+                        color: _colors.primary,
                       ),
                     ),
                     validator: (value) {
@@ -541,9 +537,9 @@ class _MedicamentFormScreenState
                     isExpanded: true,
                     decoration: _decoration(
                       label: l.stockUnit,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.straighten,
-                        color: _green,
+                        color: _colors.primary,
                       ),
                     ),
                     items: _unites.map((unite) {
@@ -571,17 +567,17 @@ class _MedicamentFormScreenState
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.info_outline,
                         size: 15,
-                        color: _green,
+                        color: _colors.primary,
                       ),
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(
                           l.stockAlertHelper,
                           style: TextStyle(
-                            color: Colors.grey.shade600,
+                            color: _colors.onSurfaceVariant,
                             fontSize: 11,
                             height: 1.4,
                           ),
@@ -613,17 +609,17 @@ class _MedicamentFormScreenState
                         vertical: 15,
                       ),
                       decoration: BoxDecoration(
-                        color: _background,
+                        color: _colors.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(13),
                         border: Border.all(
-                          color: const Color(0xFFE1EAE4),
+                          color: _colors.outlineVariant,
                         ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.calendar_month_outlined,
-                            color: _green,
+                            color: _colors.primary,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -634,15 +630,15 @@ class _MedicamentFormScreenState
                                       .format(_datePeremption!),
                               style: TextStyle(
                                 color: _datePeremption == null
-                                    ? Colors.grey.shade600
-                                    : _darkGreen,
+                                    ? _colors.onSurfaceVariant
+                                    : _colors.onSurface,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right,
-                            color: _green,
+                            color: _colors.primary,
                           ),
                         ],
                       ),
@@ -663,7 +659,7 @@ class _MedicamentFormScreenState
                         ),
                         label: Text(l.deleteDate),
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.red.shade600,
+                          foregroundColor: _colors.error,
                         ),
                       ),
                     ),
@@ -687,9 +683,9 @@ class _MedicamentFormScreenState
                     decoration: _decoration(
                       label: l.notes,
                       hint: l.additionalInformation,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.edit_note,
-                        color: _green,
+                        color: _colors.primary,
                       ),
                       alignLabelWithHint: true,
                     ),
@@ -705,22 +701,22 @@ class _MedicamentFormScreenState
               child: ElevatedButton.icon(
                 onPressed: _enregistrement ? null : _enregistrer,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _green,
-                  foregroundColor: Colors.white,
+                  backgroundColor: _colors.primary,
+                  foregroundColor: _colors.onPrimary,
                   disabledBackgroundColor:
-                      _green.withOpacity(0.5),
+                      _colors.primary.withOpacity(0.5),
                   elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 icon: _enregistrement
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 19,
                         height: 19,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: _colors.onPrimary,
                         ),
                       )
                     : const Icon(Icons.save_outlined),
