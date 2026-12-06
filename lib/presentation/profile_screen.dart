@@ -1,7 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/database_helper.dart';
 import '../l10n/app_localizations.dart';
@@ -43,12 +44,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _chargerProfil() async {
     try {
+      final user = Supabase.instance.client.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Aucun utilisateur connecté.');
+      }
+
       final profil = await DatabaseHelper.instance.getProfil();
+
+      _emailController.text = user.email ?? '';
 
       if (profil != null) {
         _prenomController.text = profil['prenom'] ?? '';
         _nomController.text = profil['nom'] ?? '';
-        _emailController.text = profil['email'] ?? '';
         _telephoneController.text = profil['telephone'] ?? '';
 
         final sexe = profil['sexe'];
@@ -92,13 +100,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _enregistrerProfil() async {
+    if (_enregistrement) return;
+
     setState(() => _enregistrement = true);
 
     try {
+      final user = Supabase.instance.client.auth.currentUser;
+
+      if (user == null) {
+        throw Exception('Aucun utilisateur connecté.');
+      }
+
       await DatabaseHelper.instance.enregistrerProfil({
         'prenom': _prenomController.text.trim(),
         'nom': _nomController.text.trim(),
-        'email': _emailController.text.trim(),
+        'email': user.email ?? '',
         'telephone': _telephoneController.text.trim(),
         'date_naissance': _dateNaissance?.toIso8601String(),
         'sexe': _sexe,
@@ -109,6 +125,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _message(l.profileSaved);
       }
     } catch (e) {
+      debugPrint('Erreur enregistrement profil : $e');
+
       if (mounted) {
         _message(l.profileSaveError);
       }
@@ -153,10 +171,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required TextEditingController controller,
     TextInputType keyboardType = TextInputType.text,
+    bool readOnly = false,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
+      readOnly: readOnly,
       style: TextStyle(color: _textColor),
       decoration: InputDecoration(
         labelText: label,
@@ -312,6 +332,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               icon: Icons.email_outlined,
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
+              readOnly: true,
             ),
             const SizedBox(height: 14),
             _champ(

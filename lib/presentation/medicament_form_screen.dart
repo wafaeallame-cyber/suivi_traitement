@@ -1,6 +1,7 @@
+
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../domain/medicament.dart';
 import '../l10n/app_localizations.dart';
+import '../services/sync_service.dart';
 import 'medicament_providers.dart';
 
 class MedicamentFormScreen extends ConsumerStatefulWidget {
@@ -205,10 +207,19 @@ class _MedicamentFormScreenState
 
       final repository = ref.read(medicamentRepositoryProvider);
 
+      // Enregistrement local
       if (_modification) {
         await repository.update(medicament);
       } else {
         await repository.add(medicament);
+      }
+
+      // Synchronisation avec Supabase
+      try {
+        await SyncService().synchroniserMedicaments();
+        debugPrint('Médicament synchronisé avec Supabase.');
+      } catch (e) {
+        debugPrint('Erreur synchronisation médicaments: $e');
       }
 
       ref.invalidate(medicamentsProvider);
@@ -217,6 +228,8 @@ class _MedicamentFormScreenState
         context.pop();
       }
     } catch (e) {
+      debugPrint('Erreur enregistrement médicament: $e');
+
       if (mounted) {
         final l = AppLocalizations.of(context)!;
 

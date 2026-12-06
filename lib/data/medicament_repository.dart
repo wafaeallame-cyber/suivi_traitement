@@ -1,13 +1,25 @@
+
 import '../domain/medicament.dart';
 import '../services/stock_notification_service.dart';
+import '../services/sync_service.dart';
 import 'database_helper.dart';
 
 class MedicamentRepository {
+  String get _userId => DatabaseHelper.instance.currentUserId;
+
+  Map<String, dynamic> _syncData() => {
+        'user_id': _userId,
+        'sync_status': 'pending',
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
   Future<List<Medicament>> getAll() async {
     final db = await DatabaseHelper.instance.database;
 
     final rows = await db.query(
       'medicament',
+      where: 'user_id = ? AND is_deleted = 0',
+      whereArgs: [_userId],
       orderBy: 'nom',
     );
 
@@ -19,13 +31,12 @@ class MedicamentRepository {
 
     final rows = await db.query(
       'medicament',
-      where: 'id = ?',
-      whereArgs: [id],
+      where: 'id = ? AND user_id = ? AND is_deleted = 0',
+      whereArgs: [id, _userId],
       limit: 1,
     );
 
     if (rows.isEmpty) return null;
-
     return Medicament.fromMap(rows.first);
   }
 
@@ -36,8 +47,10 @@ class MedicamentRepository {
 
     final db = await DatabaseHelper.instance.database;
 
-    return db.transaction((txn) async {
-      final data = m.toMap()..remove('id');
+    final id = await db.transaction((txn) async {
+      final data = m.toMap()
+        ..remove('id')
+        ..addAll(_syncData());
 
       final id = await txn.insert('medicament', data);
 
@@ -48,11 +61,15 @@ class MedicamentRepository {
           'quantite': m.stockActuel,
           'date_heure': DateTime.now().toIso8601String(),
           'description': 'Stock initial',
+          ..._syncData(),
         });
       }
 
       return id;
     });
+
+    await StockNotificationService.refreshAll();
+    return id;
   }
 
   Future<void> update(Medicament m) async {
@@ -70,8 +87,8 @@ class MedicamentRepository {
       final rows = await txn.query(
         'medicament',
         columns: ['stock_actuel'],
-        where: 'id = ?',
-        whereArgs: [m.id],
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [m.id, _userId],
         limit: 1,
       );
 
@@ -82,26 +99,29 @@ class MedicamentRepository {
       final ancienStock =
           (rows.first['stock_actuel'] as num).toDouble();
 
+      final data = m.toMap()
+        ..remove('id')
+        ..addAll(_syncData());
+
       await txn.update(
         'medicament',
-        m.toMap()..remove('id'),
-        where: 'id = ?',
-        whereArgs: [m.id],
+        data,
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [m.id, _userId],
       );
 
       final difference = m.stockActuel - ancienStock;
 
       if (difference.abs() > 0.000001) {
-        final ajout = difference > 0;
-
         await txn.insert('stock_mouvement', {
           'medicament_id': m.id,
-          'type': ajout ? 'ajout' : 'retrait',
+          'type': difference > 0 ? 'ajout' : 'retrait',
           'quantite': difference.abs(),
           'date_heure': DateTime.now().toIso8601String(),
-          'description': ajout
+          'description': difference > 0
               ? 'Correction du stock depuis la modification'
               : 'Diminution du stock depuis la modification',
+          ..._syncData(),
         });
       }
     });
@@ -109,17 +129,97 @@ class MedicamentRepository {
     await StockNotificationService.refreshAll();
   }
 
+  // =========================
+  // SUPPRESSION MEDICAMENT
+  // =========================
+
   Future<void> delete(int id) async {
     final db = await DatabaseHelper.instance.database;
+    final userId = _userId;
 
-    await db.delete(
-      'medicament',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'medicament',
+        columns: ['id'],
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [id, userId],
+        limit: 1,
+      );
+
+      if (rows.isEmpty) {
+        throw Exception('Médicament introuvable.');
+      }
+
+      // Supprimer logiquement les traitements associés.
+      await txn.update(
+        'traitement',
+        {
+          'is_deleted': 1,
+          ..._syncData(),
+        },
+        where: 'medicament_id = ? AND user_id = ?',
+        whereArgs: [id, userId],
+      );
+
+      // Supprimer logiquement les prises de ces traitements.
+      await txn.rawUpdate(
+        '''
+        UPDATE prise_planifiee
+        SET is_deleted = 1,
+            sync_status = 'pending',
+            updated_at = ?
+        WHERE user_id = ?
+          AND traitement_id IN (
+            SELECT id FROM traitement
+            WHERE medicament_id = ? AND user_id = ?
+          )
+        ''',
+        [
+          DateTime.now().toIso8601String(),
+          userId,
+          id,
+          userId,
+        ],
+      );
+
+      // Supprimer logiquement les mouvements de stock.
+      await txn.update(
+        'stock_mouvement',
+        {
+          'is_deleted': 1,
+          ..._syncData(),
+        },
+        where: 'medicament_id = ? AND user_id = ?',
+        whereArgs: [id, userId],
+      );
+
+      // Enfin, supprimer logiquement le médicament.
+      await txn.update(
+        'medicament',
+        {
+          'is_deleted': 1,
+          ..._syncData(),
+        },
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [id, userId],
+      );
+    });
 
     await StockNotificationService.refreshAll();
+
+    // Synchronisation avec Supabase.
+    try {
+      await SyncService().synchroniserSuppressionsMedicaments();
+    } catch (e) {
+      // Les données locales restent conservées.
+      // La synchronisation pourra être réessayée.
+      print('Erreur synchronisation suppression: $e');
+    }
   }
+
+  // =========================
+  // AJOUT STOCK
+  // =========================
 
   Future<void> ajouterStock(
     int medicamentId,
@@ -135,8 +235,8 @@ class MedicamentRepository {
       final rows = await txn.query(
         'medicament',
         columns: ['id'],
-        where: 'id = ?',
-        whereArgs: [medicamentId],
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [medicamentId, _userId],
         limit: 1,
       );
 
@@ -147,10 +247,17 @@ class MedicamentRepository {
       await txn.rawUpdate(
         '''
         UPDATE medicament
-        SET stock_actuel = stock_actuel + ?
-        WHERE id = ?
+        SET stock_actuel = stock_actuel + ?,
+            sync_status = 'pending',
+            updated_at = ?
+        WHERE id = ? AND user_id = ?
         ''',
-        [quantite, medicamentId],
+        [
+          quantite,
+          DateTime.now().toIso8601String(),
+          medicamentId,
+          _userId,
+        ],
       );
 
       await txn.insert('stock_mouvement', {
@@ -159,11 +266,16 @@ class MedicamentRepository {
         'quantite': quantite,
         'date_heure': DateTime.now().toIso8601String(),
         'description': 'Ajout manuel du stock',
+        ..._syncData(),
       });
     });
 
     await StockNotificationService.refreshAll();
   }
+
+  // =========================
+  // RETRAIT STOCK
+  // =========================
 
   Future<void> retirerStock(
     int medicamentId,
@@ -179,8 +291,8 @@ class MedicamentRepository {
       final rows = await txn.query(
         'medicament',
         columns: ['stock_actuel'],
-        where: 'id = ?',
-        whereArgs: [medicamentId],
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [medicamentId, _userId],
         limit: 1,
       );
 
@@ -197,9 +309,12 @@ class MedicamentRepository {
 
       await txn.update(
         'medicament',
-        {'stock_actuel': stock - quantite},
-        where: 'id = ?',
-        whereArgs: [medicamentId],
+        {
+          'stock_actuel': stock - quantite,
+          ..._syncData(),
+        },
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [medicamentId, _userId],
       );
 
       await txn.insert('stock_mouvement', {
@@ -208,6 +323,7 @@ class MedicamentRepository {
         'quantite': quantite,
         'date_heure': DateTime.now().toIso8601String(),
         'description': 'Retrait manuel du stock',
+        ..._syncData(),
       });
     });
 

@@ -1,9 +1,19 @@
+
 import '../domain/prise_planifiee.dart';
 import '../domain/traitement.dart';
 import '../services/stock_notification_service.dart';
+import '../services/sync_service.dart';
 import 'database_helper.dart';
 
 class TraitementRepository {
+  String get _userId => DatabaseHelper.instance.currentUserId;
+
+  Map<String, dynamic> _syncData() => {
+        'user_id': _userId,
+        'sync_status': 'pending',
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
   Future<List<Traitement>> getAll() async {
     final db = await DatabaseHelper.instance.database;
 
@@ -11,32 +21,62 @@ class TraitementRepository {
       SELECT t.*, m.nom AS medicament_nom
       FROM traitement t
       JOIN medicament m ON m.id = t.medicament_id
+      WHERE t.user_id = ?
+        AND t.is_deleted = 0
+        AND m.user_id = ?
+        AND m.is_deleted = 0
       ORDER BY t.actif DESC, t.date_debut DESC
-    ''');
+    ''', [_userId, _userId]);
 
     return rows.map(Traitement.fromMap).toList();
   }
 
+  // Ajouter un nouveau traitement.
   Future<int> add(Traitement t) async {
     final db = await DatabaseHelper.instance.database;
 
     final id = await db.transaction((txn) async {
-      final id = await txn.insert(
-        'traitement',
-        t.toMap()..remove('id'),
+      final medicaments = await txn.query(
+        'medicament',
+        columns: ['id'],
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [t.medicamentId, _userId],
+        limit: 1,
       );
 
+      if (medicaments.isEmpty) {
+        throw Exception('Médicament introuvable.');
+      }
+
+      final data = t.toMap()
+        ..remove('id')
+        ..addAll(_syncData());
+
+      final id = await txn.insert('traitement', data);
+
       for (final p in genererPrises(t, id)) {
-        await txn.insert(
-          'prise_planifiee',
-          p.toMap()..remove('id'),
-        );
+        final priseData = p.toMap()
+          ..remove('id')
+          ..addAll(_syncData());
+
+        await txn.insert('prise_planifiee', priseData);
       }
 
       return id;
     });
 
     await StockNotificationService.refreshAll();
+
+    try {
+      final sync = SyncService();
+      await sync.synchroniserMedicaments();
+      await sync.synchroniserTraitements();
+      await sync.synchroniserPrisesPlanifiees();
+
+      print('Traitement $id et ses prises synchronisés avec Supabase.');
+    } catch (e) {
+      print('Erreur synchronisation traitement $id : $e');
+    }
 
     return id;
   }
@@ -50,18 +90,18 @@ class TraitementRepository {
     final maintenant = DateTime.now().toIso8601String();
 
     await db.transaction((txn) async {
-      final anciensTraitements = await txn.query(
+      final anciens = await txn.query(
         'traitement',
-        where: 'id = ?',
-        whereArgs: [t.id],
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [t.id, _userId],
         limit: 1,
       );
 
-      if (anciensTraitements.isEmpty) {
+      if (anciens.isEmpty) {
         throw Exception('Traitement introuvable.');
       }
 
-      final ancien = anciensTraitements.first;
+      final ancien = anciens.first;
 
       final ancienMedicamentId =
           (ancien['medicament_id'] as num).toInt();
@@ -69,18 +109,18 @@ class TraitementRepository {
       final ancienneQuantite =
           (ancien['quantite_par_prise'] as num).toDouble();
 
-      final medicamentModifie =
-          ancienMedicamentId != t.medicamentId;
-
-      final quantiteModifiee =
-          ancienneQuantite != t.quantiteParPrise;
-
-      if (medicamentModifie || quantiteModifiee) {
+      if (ancienMedicamentId != t.medicamentId ||
+          ancienneQuantite != t.quantiteParPrise) {
         final prisesEffectuees = await txn.query(
           'prise_planifiee',
           columns: ['id'],
-          where: "traitement_id = ? AND statut = 'prise'",
-          whereArgs: [t.id],
+          where: '''
+            traitement_id = ?
+            AND user_id = ?
+            AND statut = 'prise'
+            AND is_deleted = 0
+          ''',
+          whereArgs: [t.id, _userId],
           limit: 1,
         );
 
@@ -92,40 +132,72 @@ class TraitementRepository {
         }
       }
 
-      final donnees = t.toMap()..remove('id');
+      final medicaments = await txn.query(
+        'medicament',
+        columns: ['id'],
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [t.medicamentId, _userId],
+        limit: 1,
+      );
+
+      if (medicaments.isEmpty) {
+        throw Exception('Médicament introuvable.');
+      }
+
+      final donnees = t.toMap()
+        ..remove('id')
+        ..addAll(_syncData());
 
       await txn.update(
         'traitement',
         donnees,
-        where: 'id = ?',
-        whereArgs: [t.id],
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [t.id, _userId],
       );
 
-      await txn.delete(
+      await txn.update(
         'prise_planifiee',
+        {
+          'is_deleted': 1,
+          ..._syncData(),
+        },
         where: '''
           traitement_id = ?
+          AND user_id = ?
           AND statut = 'planifiee'
           AND date_heure >= ?
+          AND is_deleted = 0
         ''',
-        whereArgs: [t.id, maintenant],
+        whereArgs: [t.id, _userId, maintenant],
       );
 
       final nouvellesPrises = genererPrises(t, t.id!);
 
       for (final p in nouvellesPrises) {
         if (!p.dateHeure.isBefore(DateTime.now())) {
-          await txn.insert(
-            'prise_planifiee',
-            p.toMap()..remove('id'),
-          );
+          final priseData = p.toMap()
+            ..remove('id')
+            ..addAll(_syncData());
+
+          await txn.insert('prise_planifiee', priseData);
         }
       }
     });
 
     await StockNotificationService.refreshAll();
+
+    try {
+      final sync = SyncService();
+      await sync.synchroniserTraitements();
+      await sync.synchroniserSuppressionsPrisesPlanifiees();
+      await sync.synchroniserPrisesPlanifiees();
+    } catch (e) {
+      print('Erreur synchronisation modification traitement : $e');
+      rethrow;
+    }
   }
 
+  // Renouveler un traitement actif : créer un nouveau cycle.
   Future<int> renouveler(
     Traitement ancien,
     DateTime nouvelleDateDebut,
@@ -146,24 +218,178 @@ class TraitementRepository {
     return add(nouveau);
   }
 
+  // Reprendre le même traitement arrêté sans créer un nouvel enregistrement.
+  Future<void> reprendre(
+    Traitement traitement,
+    DateTime nouvelleDateDebut,
+    int nouvelleDuree,
+  ) async {
+    if (traitement.id == null) {
+      throw Exception('Identifiant du traitement manquant.');
+    }
+
+    if (nouvelleDuree < 1 || nouvelleDuree > 365) {
+      throw Exception('La durée doit être comprise entre 1 et 365 jours.');
+    }
+
+    final db = await DatabaseHelper.instance.database;
+    final maintenant = DateTime.now();
+
+    final traitementRepris = Traitement(
+      id: traitement.id,
+      medicamentId: traitement.medicamentId,
+      medicamentNom: traitement.medicamentNom,
+      dose: traitement.dose,
+      quantiteParPrise: traitement.quantiteParPrise,
+      horaires: traitement.horaires,
+      dateDebut: DateTime(
+        nouvelleDateDebut.year,
+        nouvelleDateDebut.month,
+        nouvelleDateDebut.day,
+      ),
+      dureeJours: nouvelleDuree,
+      repas: traitement.repas,
+      actif: true,
+    );
+
+    await db.transaction((txn) async {
+      final existant = await txn.query(
+        'traitement',
+        where: '''
+          id = ?
+          AND user_id = ?
+          AND is_deleted = 0
+        ''',
+        whereArgs: [traitement.id, _userId],
+        limit: 1,
+      );
+
+      if (existant.isEmpty) {
+        throw Exception('Traitement introuvable.');
+      }
+
+      final medicaments = await txn.query(
+        'medicament',
+        columns: ['id'],
+        where: '''
+          id = ?
+          AND user_id = ?
+          AND is_deleted = 0
+        ''',
+        whereArgs: [traitement.medicamentId, _userId],
+        limit: 1,
+      );
+
+      if (medicaments.isEmpty) {
+        throw Exception('Médicament introuvable.');
+      }
+
+      final donnees = traitementRepris.toMap()
+        ..remove('id')
+        ..addAll(_syncData());
+
+      await txn.update(
+        'traitement',
+        donnees,
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [traitement.id, _userId],
+      );
+
+      // Supprimer les anciennes prises planifiées futures uniquement.
+      // Les prises effectuées et l'historique restent conservés.
+      await txn.update(
+        'prise_planifiee',
+        {
+          'is_deleted': 1,
+          ..._syncData(),
+        },
+        where: '''
+          traitement_id = ?
+          AND user_id = ?
+          AND statut = 'planifiee'
+          AND date_heure >= ?
+          AND is_deleted = 0
+        ''',
+        whereArgs: [
+          traitement.id,
+          _userId,
+          maintenant.toIso8601String(),
+        ],
+      );
+
+      // Créer les nouvelles prises avec le même traitement_id.
+      final nouvellesPrises = genererPrises(
+        traitementRepris,
+        traitement.id!,
+      );
+
+      for (final p in nouvellesPrises) {
+        if (!p.dateHeure.isBefore(maintenant)) {
+          final priseData = p.toMap()
+            ..remove('id')
+            ..addAll(_syncData());
+
+          await txn.insert('prise_planifiee', priseData);
+        }
+      }
+    });
+
+    await StockNotificationService.refreshAll();
+
+    try {
+      final sync = SyncService();
+
+      await sync.synchroniserTraitements();
+      await sync.synchroniserSuppressionsPrisesPlanifiees();
+      await sync.synchroniserPrisesPlanifiees();
+
+      print('Traitement ${traitement.id} repris et synchronisé.');
+    } catch (e) {
+      print('Erreur synchronisation reprise traitement : $e');
+      rethrow;
+    }
+  }
+
   Future<List<PrisePlanifiee>> getPrises(int traitementId) async {
     final db = await DatabaseHelper.instance.database;
 
+    final traitements = await db.query(
+      'traitement',
+      columns: ['id'],
+      where: 'id = ? AND user_id = ? AND is_deleted = 0',
+      whereArgs: [traitementId, _userId],
+      limit: 1,
+    );
+
+    if (traitements.isEmpty) {
+      throw Exception('Traitement introuvable.');
+    }
+
     await db.rawUpdate('''
       UPDATE prise_planifiee
-      SET statut = 'oubliee'
+      SET statut = 'oubliee',
+          sync_status = 'pending',
+          updated_at = ?
       WHERE traitement_id = ?
-      AND statut = 'planifiee'
-      AND date_heure < ?
+        AND user_id = ?
+        AND statut = 'planifiee'
+        AND date_heure < ?
+        AND is_deleted = 0
     ''', [
+      DateTime.now().toIso8601String(),
       traitementId,
+      _userId,
       DateTime.now().toIso8601String(),
     ]);
 
     final rows = await db.query(
       'prise_planifiee',
-      where: 'traitement_id = ?',
-      whereArgs: [traitementId],
+      where: '''
+        traitement_id = ?
+        AND user_id = ?
+        AND is_deleted = 0
+      ''',
+      whereArgs: [traitementId, _userId],
       orderBy: 'date_heure ASC',
     );
 
@@ -174,13 +400,28 @@ class TraitementRepository {
     int priseId,
     String statut,
   ) async {
+    const statutsValides = [
+      'planifiee',
+      'prise',
+      'oubliee',
+      'reportee',
+    ];
+
+    if (!statutsValides.contains(statut)) {
+      throw ArgumentError('Statut invalide.');
+    }
+
     final db = await DatabaseHelper.instance.database;
 
     await db.transaction((txn) async {
       final prises = await txn.query(
         'prise_planifiee',
-        where: 'id = ?',
-        whereArgs: [priseId],
+        where: '''
+          id = ?
+          AND user_id = ?
+          AND is_deleted = 0
+        ''',
+        whereArgs: [priseId, _userId],
         limit: 1,
       );
 
@@ -199,12 +440,13 @@ class TraitementRepository {
 
       final traitements = await txn.query(
         'traitement',
-        columns: [
-          'medicament_id',
-          'quantite_par_prise',
-        ],
-        where: 'id = ?',
-        whereArgs: [traitementId],
+        columns: ['medicament_id', 'quantite_par_prise'],
+        where: '''
+          id = ?
+          AND user_id = ?
+          AND is_deleted = 0
+        ''',
+        whereArgs: [traitementId, _userId],
         limit: 1,
       );
 
@@ -219,6 +461,22 @@ class TraitementRepository {
       final quantite =
           (traitement['quantite_par_prise'] as num).toDouble();
 
+      final medicaments = await txn.query(
+        'medicament',
+        columns: ['stock_actuel'],
+        where: '''
+          id = ?
+          AND user_id = ?
+          AND is_deleted = 0
+        ''',
+        whereArgs: [medicamentId, _userId],
+        limit: 1,
+      );
+
+      if (medicaments.isEmpty) {
+        throw Exception('Médicament introuvable.');
+      }
+
       if (ancienStatut != 'prise' &&
           statut == 'prise' &&
           stockDeducted == 0) {
@@ -226,32 +484,21 @@ class TraitementRepository {
           throw Exception('Quantité de prise invalide.');
         }
 
-        final medicaments = await txn.query(
-          'medicament',
-          columns: ['stock_actuel'],
-          where: 'id = ?',
-          whereArgs: [medicamentId],
-          limit: 1,
-        );
-
-        if (medicaments.isEmpty) {
-          throw Exception('Médicament introuvable.');
-        }
-
         final stock =
             (medicaments.first['stock_actuel'] as num).toDouble();
 
         if (stock < quantite) {
-          throw Exception(
-            'Stock insuffisant. Disponible : $stock',
-          );
+          throw Exception('Stock insuffisant. Disponible : $stock');
         }
 
         await txn.update(
           'medicament',
-          {'stock_actuel': stock - quantite},
-          where: 'id = ?',
-          whereArgs: [medicamentId],
+          {
+            'stock_actuel': stock - quantite,
+            ..._syncData(),
+          },
+          where: 'id = ? AND user_id = ?',
+          whereArgs: [medicamentId, _userId],
         );
 
         await txn.insert('stock_mouvement', {
@@ -262,6 +509,7 @@ class TraitementRepository {
           'description': 'Prise de médicament effectuée',
           'traitement_id': traitementId,
           'prise_id': priseId,
+          ..._syncData(),
         });
 
         stockDeducted = 1;
@@ -270,14 +518,18 @@ class TraitementRepository {
       if (ancienStatut == 'prise' &&
           statut != 'prise' &&
           stockDeducted == 1) {
-        await txn.rawUpdate(
-          '''
+        await txn.rawUpdate('''
           UPDATE medicament
-          SET stock_actuel = stock_actuel + ?
-          WHERE id = ?
-          ''',
-          [quantite, medicamentId],
-        );
+          SET stock_actuel = stock_actuel + ?,
+              sync_status = 'pending',
+              updated_at = ?
+          WHERE id = ? AND user_id = ?
+        ''', [
+          quantite,
+          DateTime.now().toIso8601String(),
+          medicamentId,
+          _userId,
+        ]);
 
         await txn.insert('stock_mouvement', {
           'medicament_id': medicamentId,
@@ -287,6 +539,7 @@ class TraitementRepository {
           'description': 'Annulation de prise : stock restitué',
           'traitement_id': traitementId,
           'prise_id': priseId,
+          ..._syncData(),
         });
 
         stockDeducted = 0;
@@ -300,48 +553,126 @@ class TraitementRepository {
               ? DateTime.now().toIso8601String()
               : null,
           'stock_deducted': stockDeducted,
+          ..._syncData(),
         },
-        where: 'id = ?',
-        whereArgs: [priseId],
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [priseId, _userId],
       );
     });
 
     await StockNotificationService.refreshAll();
+
+    try {
+      final sync = SyncService();
+
+      await sync.synchroniserMedicaments();
+      await sync.synchroniserPrisesPlanifiees();
+      await sync.synchroniserStockMouvements();
+
+      print('Prise $priseId synchronisée avec Supabase.');
+    } catch (e) {
+      print('Erreur synchronisation prise $priseId : $e');
+    }
   }
 
+  // Arrêter un traitement et synchroniser les changements avec Supabase.
   Future<void> arreter(int id) async {
     final db = await DatabaseHelper.instance.database;
 
     await db.transaction((txn) async {
-      await txn.update(
+      final result = await txn.update(
         'traitement',
-        {'actif': 0},
-        where: 'id = ?',
-        whereArgs: [id],
+        {
+          'actif': 0,
+          ..._syncData(),
+        },
+        where: 'id = ? AND user_id = ? AND is_deleted = 0',
+        whereArgs: [id, _userId],
       );
 
-      await txn.delete(
+      if (result == 0) {
+        throw Exception('Traitement introuvable.');
+      }
+
+      await txn.update(
         'prise_planifiee',
-        where: "traitement_id = ? AND statut = 'planifiee' AND date_heure > ?",
+        {
+          'is_deleted': 1,
+          ..._syncData(),
+        },
+        where: '''
+          traitement_id = ?
+          AND user_id = ?
+          AND statut = 'planifiee'
+          AND date_heure > ?
+          AND is_deleted = 0
+        ''',
         whereArgs: [
           id,
+          _userId,
           DateTime.now().toIso8601String(),
         ],
       );
     });
 
     await StockNotificationService.refreshAll();
+
+    try {
+      final sync = SyncService();
+
+      await sync.synchroniserTraitements();
+      await sync.synchroniserSuppressionsPrisesPlanifiees();
+
+      print('Traitement $id arrêté et synchronisé avec Supabase.');
+    } catch (e) {
+      print('Erreur synchronisation arrêt traitement $id : $e');
+      rethrow;
+    }
   }
 
   Future<void> delete(int id) async {
     final db = await DatabaseHelper.instance.database;
 
-    await db.delete(
-      'traitement',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'traitement',
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [id, _userId],
+        limit: 1,
+      );
+
+      if (rows.isEmpty) {
+        throw Exception('Traitement introuvable.');
+      }
+
+      final dejaSupprime =
+          (rows.first['is_deleted'] as num).toInt() == 1;
+
+      if (!dejaSupprime) {
+        await txn.update(
+          'traitement',
+          {
+            'is_deleted': 1,
+            ..._syncData(),
+          },
+          where: 'id = ? AND user_id = ?',
+          whereArgs: [id, _userId],
+        );
+
+        await txn.update(
+          'prise_planifiee',
+          {
+            'is_deleted': 1,
+            ..._syncData(),
+          },
+          where: 'traitement_id = ? AND user_id = ? AND is_deleted = 0',
+          whereArgs: [id, _userId],
+        );
+      }
+    });
 
     await StockNotificationService.refreshAll();
+
+    await SyncService().synchroniserSuppressionsTraitements();
   }
 }

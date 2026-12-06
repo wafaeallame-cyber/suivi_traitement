@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../services/app_locale.dart';
 import '../services/app_theme.dart';
@@ -27,9 +28,7 @@ class ParametresScreen extends StatelessWidget {
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
         final langue = appLocale.value.languageCode;
@@ -43,9 +42,7 @@ class ParametresScreen extends StatelessWidget {
                 tr('اختاري اللغة', 'Choisir la langue',
                     'Choose language', langue),
                 style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
+                    fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 15),
               ...[
@@ -79,30 +76,19 @@ class ParametresScreen extends StatelessWidget {
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
         return ValueListenableBuilder<ThemeMode>(
           valueListenable: appThemeMode,
           builder: (context, currentTheme, child) {
             final options = [
-              (
-                'light',
-                Icons.light_mode_outlined,
-                tr('الوضع الفاتح', 'Mode clair', 'Light mode', lang),
-              ),
-              (
-                'dark',
-                Icons.dark_mode_outlined,
-                tr('الوضع الداكن', 'Mode sombre', 'Dark mode', lang),
-              ),
-              (
-                'system',
-                Icons.settings_brightness_outlined,
-                tr('حسب إعدادات الجهاز', 'Mode système', 'System mode', lang),
-              ),
+              ('light', Icons.light_mode_outlined,
+                  tr('الوضع الفاتح', 'Mode clair', 'Light mode', lang)),
+              ('dark', Icons.dark_mode_outlined,
+                  tr('الوضع الداكن', 'Mode sombre', 'Dark mode', lang)),
+              ('system', Icons.settings_brightness_outlined,
+                  tr('حسب إعدادات الجهاز', 'Mode système', 'System mode', lang)),
             ];
 
             String currentValue;
@@ -126,9 +112,7 @@ class ParametresScreen extends StatelessWidget {
                     tr('اختاري المظهر', 'Choisir le thème',
                         'Choose appearance', lang),
                     style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                    ),
+                        fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
                   ...options.map((item) {
@@ -165,22 +149,13 @@ class ParametresScreen extends StatelessWidget {
   }
 
   Future<void> _choisirPeriodeEtExporter(
-    BuildContext context,
-    String lang,
-  ) async {
+      BuildContext context, String lang) async {
     final maintenant = DateTime.now();
 
-    DateTime debut = DateTime(
-      maintenant.year,
-      maintenant.month,
-      1,
-    );
-
-    DateTime fin = DateTime(
-      maintenant.year,
-      maintenant.month,
-      maintenant.day,
-    );
+    DateTime debut =
+        DateTime(maintenant.year, maintenant.month, 1);
+    DateTime fin =
+        DateTime(maintenant.year, maintenant.month, maintenant.day);
 
     final periode = await showDialog<List<DateTime>>(
       context: context,
@@ -194,27 +169,21 @@ class ParametresScreen extends StatelessWidget {
             }
 
             return AlertDialog(
-              title: Text(
-                tr(
+              title: Text(tr(
                   'اختيار فترة التقرير',
                   'Choisir la période du rapport',
                   'Choose report period',
-                  lang,
-                ),
-              ),
+                  lang)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      tr('من تاريخ', 'Date de début', 'Start date', lang),
-                    ),
+                    title: Text(tr(
+                        'من تاريخ', 'Date de début', 'Start date', lang)),
                     subtitle: Text(formatDate(debut)),
-                    trailing: const Icon(
-                      Icons.calendar_month,
-                      color: vert,
-                    ),
+                    trailing:
+                        const Icon(Icons.calendar_month, color: vert),
                     onTap: () async {
                       final date = await showDatePicker(
                         context: dialogContext,
@@ -222,7 +191,6 @@ class ParametresScreen extends StatelessWidget {
                         firstDate: DateTime(2000),
                         lastDate: DateTime(2100),
                       );
-
                       if (date != null) {
                         setState(() => debut = date);
                       }
@@ -230,14 +198,11 @@ class ParametresScreen extends StatelessWidget {
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      tr('إلى تاريخ', 'Date de fin', 'End date', lang),
-                    ),
+                    title: Text(tr(
+                        'إلى تاريخ', 'Date de fin', 'End date', lang)),
                     subtitle: Text(formatDate(fin)),
-                    trailing: const Icon(
-                      Icons.calendar_month,
-                      color: vert,
-                    ),
+                    trailing:
+                        const Icon(Icons.calendar_month, color: vert),
                     onTap: () async {
                       final date = await showDatePicker(
                         context: dialogContext,
@@ -245,7 +210,6 @@ class ParametresScreen extends StatelessWidget {
                         firstDate: DateTime(2000),
                         lastDate: DateTime(2100),
                       );
-
                       if (date != null) {
                         setState(() => fin = date);
                       }
@@ -269,18 +233,11 @@ class ParametresScreen extends StatelessWidget {
                   child: Text(tr('إلغاء', 'Annuler', 'Cancel', lang)),
                 ),
                 FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: vert,
-                  ),
+                  style: FilledButton.styleFrom(backgroundColor: vert),
                   onPressed: debut.isAfter(fin)
                       ? null
-                      : () => Navigator.pop(
-                            dialogContext,
-                            [debut, fin],
-                          ),
-                  child: Text(
-                    tr('تصدير', 'Exporter', 'Export', lang),
-                  ),
+                      : () => Navigator.pop(dialogContext, [debut, fin]),
+                  child: Text(tr('تصدير', 'Exporter', 'Export', lang)),
                 ),
               ],
             );
@@ -297,18 +254,10 @@ class ParametresScreen extends StatelessWidget {
         dateDebut: periode[0],
         dateFin: periode[1],
       ),
-      tr(
-        'تم إنشاء تقرير PDF',
-        'Rapport PDF créé',
-        'PDF report created',
-        lang,
-      ),
-      tr(
-        'تعذر تصدير البيانات',
-        'Échec de l’exportation',
-        'Export failed',
-        lang,
-      ),
+      tr('تم إنشاء تقرير PDF', 'Rapport PDF créé',
+          'PDF report created', lang),
+      tr('تعذر تصدير البيانات', 'Échec de l’exportation',
+          'Export failed', lang),
     );
   }
 
@@ -326,14 +275,11 @@ class ParametresScreen extends StatelessWidget {
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-      ),
+          borderRadius: BorderRadius.circular(17)),
       child: ListTile(
         onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 7,
-        ),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
         leading: CircleAvatar(
           backgroundColor: vert.withValues(alpha: 0.12),
           child: Icon(icon, color: vert),
@@ -341,18 +287,12 @@ class ParametresScreen extends StatelessWidget {
         title: Text(
           titre,
           style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: colors.onSurface,
-          ),
+              fontWeight: FontWeight.w600, color: colors.onSurface),
         ),
-        subtitle: Text(
-          description,
-          style: TextStyle(color: colors.onSurfaceVariant),
-        ),
-        trailing: Icon(
-          Icons.chevron_right_rounded,
-          color: colors.onSurfaceVariant,
-        ),
+        subtitle: Text(description,
+            style: TextStyle(color: colors.onSurfaceVariant)),
+        trailing: Icon(Icons.chevron_right_rounded,
+            color: colors.onSurfaceVariant),
       ),
     );
   }
@@ -382,43 +322,33 @@ class ParametresScreen extends StatelessWidget {
   ) async {
     try {
       await action();
-
       if (!context.mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(succes), backgroundColor: vert),
       );
     } catch (e) {
       if (!context.mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(erreur),
-          backgroundColor: Colors.red.shade700,
-        ),
+            content: Text(erreur),
+            backgroundColor: Colors.red.shade700),
       );
     }
   }
 
   Future<void> _confirmerRestauration(
-    BuildContext context,
-    String lang,
-  ) async {
+      BuildContext context, String lang) async {
     final confirmer = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(
-          tr('استرجاع النسخة الاحتياطية؟',
-              'Restaurer la sauvegarde ?', 'Restore backup?', lang),
-        ),
-        content: Text(
-          tr(
-            'سيتم استبدال البيانات الحالية ببيانات النسخة المختارة. سيتم إنشاء نسخة احتياطية من البيانات الحالية أولاً.',
-            'Les données actuelles seront remplacées par celles de la sauvegarde choisie. Une sauvegarde de vos données sera créée avant.',
-            'Current data will be replaced by the selected backup. A backup of current data will be created first.',
-            lang,
-          ),
-        ),
+        title: Text(tr('استرجاع النسخة الاحتياطية؟',
+            'Restaurer la sauvegarde ?', 'Restore backup?', lang)),
+        content: Text(tr(
+          'سيتم استبدال البيانات الحالية ببيانات النسخة المختارة. سيتم إنشاء نسخة احتياطية من البيانات الحالية أولاً.',
+          'Les données actuelles seront remplacées par celles de la sauvegarde choisie. Une sauvegarde de vos données sera créée avant.',
+          'Current data will be replaced by the selected backup. A backup of current data will be created first.',
+          lang,
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -443,6 +373,49 @@ class ParametresScreen extends StatelessWidget {
       tr('تعذر الاسترجاع',
           'Échec de la restauration', 'Restore failed', lang),
     );
+  }
+
+  Future<void> _deconnexion(BuildContext context, String lang) async {
+    final confirmer = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(tr(
+            'تسجيل الخروج؟', 'Déconnexion ?', 'Log out?', lang)),
+        content: Text(tr(
+          'هل تريدين الخروج من الحساب الحالي؟',
+          'Voulez-vous vous déconnecter du compte actuel ?',
+          'Do you want to sign out of the current account?',
+          lang,
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr('إلغاء', 'Annuler', 'Cancel', lang)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: vert),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(tr(
+                'خروج', 'Déconnexion', 'Log out', lang)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmer != true || !context.mounted) return;
+
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(tr('تعذر تسجيل الخروج',
+              'Échec de la déconnexion', 'Sign out failed', lang)),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
   }
 
   @override
@@ -472,10 +445,7 @@ class ParametresScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFF397D70),
-                      Color(0xFF75A995),
-                    ],
+                    colors: [Color(0xFF397D70), Color(0xFF75A995)],
                   ),
                   borderRadius: BorderRadius.circular(22),
                 ),
@@ -484,11 +454,8 @@ class ParametresScreen extends StatelessWidget {
                     const CircleAvatar(
                       radius: 27,
                       backgroundColor: Colors.white24,
-                      child: Icon(
-                        Icons.settings_rounded,
-                        color: Colors.white,
-                        size: 29,
-                      ),
+                      child: Icon(Icons.settings_rounded,
+                          color: Colors.white, size: 29),
                     ),
                     const SizedBox(width: 15),
                     Expanded(
@@ -500,10 +467,9 @@ class ParametresScreen extends StatelessWidget {
                                 'Paramètres de l’application',
                                 'Application settings', lang),
                             style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 5),
                           Text(
@@ -511,9 +477,7 @@ class ParametresScreen extends StatelessWidget {
                                 'Personnalisez votre application',
                                 'Customize your application', lang),
                             style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
+                                color: Colors.white70, fontSize: 12),
                           ),
                         ],
                       ),
@@ -538,11 +502,10 @@ class ParametresScreen extends StatelessWidget {
                 icon: Icons.palette_outlined,
                 titre: tr('المظهر', 'Apparence', 'Appearance', lang),
                 description: tr(
-                  'فاتح أو داكن أو حسب إعدادات الجهاز',
-                  'Clair, sombre ou selon le système',
-                  'Light, dark or follow system settings',
-                  lang,
-                ),
+                    'فاتح أو داكن أو حسب إعدادات الجهاز',
+                    'Clair, sombre ou selon le système',
+                    'Light, dark or follow system settings',
+                    lang),
                 onTap: () => choisirTheme(context, lang),
               ),
 
@@ -578,11 +541,9 @@ class ParametresScreen extends StatelessWidget {
                 titre: tr('نسخ احتياطي',
                     'Sauvegarder les données', 'Back up data', lang),
                 description: tr(
-                  'إنشاء ومشاركة نسخة من قاعدة البيانات',
-                  'Créer et partager une copie de la base de données',
-                  'Create and share a database backup',
-                  lang,
-                ),
+                    'إنشاء ومشاركة نسخة من قاعدة البيانات',
+                    'Créer et partager une copie de la base de données',
+                    'Create and share a database backup', lang),
                 onTap: () => _executerAction(
                   context,
                   BackupService.partagerSauvegarde,
@@ -604,6 +565,21 @@ class ParametresScreen extends StatelessWidget {
                 onTap: () => _confirmerRestauration(context, lang),
               ),
 
+              sectionTitre(context,
+                  tr('الحساب', 'Compte', 'Account', lang)),
+
+              option(
+                context: context,
+                icon: Icons.logout_rounded,
+                titre: tr('تسجيل الخروج',
+                    'Déconnexion', 'Log out', lang),
+                description: tr(
+                    'الخروج من الحساب الحالي',
+                    'Se déconnecter du compte actuel',
+                    'Sign out of the current account', lang),
+                onTap: () => _deconnexion(context, lang),
+              ),
+
               sectionTitre(context, tr('معلومات التطبيق',
                   'Informations', 'Application information', lang)),
 
@@ -615,23 +591,16 @@ class ParametresScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.medical_services_outlined,
-                      color: vert,
-                      size: 28,
-                    ),
+                    const Icon(Icons.medical_services_outlined,
+                        color: vert, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tr(
-                              'متابعة العلاج',
-                              'Suivi du traitement',
-                              'Treatment Tracker',
-                              lang,
-                            ),
+                            tr('متابعة العلاج', 'Suivi du traitement',
+                                'Treatment Tracker', lang),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
@@ -643,9 +612,7 @@ class ParametresScreen extends StatelessWidget {
                             tr('الإصدار 1.0.0',
                                 'Version 1.0.0', 'Version 1.0.0', lang),
                             style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
+                                color: colors.onSurfaceVariant, fontSize: 12),
                           ),
                         ],
                       ),

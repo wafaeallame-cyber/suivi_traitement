@@ -1,6 +1,7 @@
+
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -83,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
                                 color: colors.onSurface,
                               ),
                             ),
-                            error: (_, __) => Text(
+                            error: (_, _) => Text(
                               l.home,
                               style: TextStyle(
                                 fontSize: 25,
@@ -122,7 +123,7 @@ class HomeScreen extends ConsumerWidget {
                         null,
                         colors,
                       ),
-                      error: (_, __) => _profileButton(
+                      error: (_, _) => _profileButton(
                         context,
                         ref,
                         null,
@@ -148,7 +149,7 @@ class HomeScreen extends ConsumerWidget {
                     gradient: LinearGradient(
                       colors: [
                         colors.primary,
-                        colors.primary.withOpacity(0.75),
+                        colors.primary.withValues(alpha: 0.75),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -156,7 +157,7 @@ class HomeScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: colors.primary.withOpacity(0.20),
+                        color: colors.primary.withValues(alpha: 0.20),
                         blurRadius: 18,
                         offset: const Offset(0, 8),
                       ),
@@ -183,7 +184,7 @@ class HomeScreen extends ConsumerWidget {
                       Text(
                         l.homeHeroDescription,
                         style: TextStyle(
-                          color: colors.onPrimary.withOpacity(0.88),
+                          color: colors.onPrimary.withValues(alpha: 0.88),
                           fontSize: 13,
                           height: 1.5,
                         ),
@@ -217,7 +218,7 @@ class HomeScreen extends ConsumerWidget {
 
                 toutesLesPrises.when(
                   loading: () => _loadingCard(colors),
-                  error: (_, __) => _errorCard(l.error, colors),
+                  error: (_, _) => _errorCard(l.error, colors),
                   data: (prises) => _dailySummary(prises, l, colors),
                 ),
 
@@ -228,10 +229,10 @@ class HomeScreen extends ConsumerWidget {
 
                 toutesLesPrises.when(
                   loading: () => _loadingCard(colors),
-                  error: (_, __) => _errorCard(l.error, colors),
+                  error: (_, _) => _errorCard(l.error, colors),
                   data: (prises) => traitements.when(
                     loading: () => _loadingCard(colors),
-                    error: (_, __) => _errorCard(l.error, colors),
+                    error: (_, _) => _errorCard(l.error, colors),
                     data: (items) => _nextDoseCard(
                       prises,
                       items,
@@ -314,7 +315,7 @@ class HomeScreen extends ConsumerWidget {
 
                 medicaments.when(
                   loading: () => _loadingCard(colors),
-                  error: (_, __) => _errorCard(l.error, colors),
+                  error: (_, _) => _errorCard(l.error, colors),
                   data: (items) => _summaryCard(
                     icon: Icons.medication_outlined,
                     title: l.myMedications,
@@ -327,7 +328,7 @@ class HomeScreen extends ConsumerWidget {
 
                 statistiques.when(
                   loading: () => _loadingCard(colors),
-                  error: (_, __) => _errorCard(l.error, colors),
+                  error: (_, _) => _errorCard(l.error, colors),
                   data: (stats) => Column(
                     children: [
                       Row(
@@ -455,7 +456,7 @@ class HomeScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withOpacity(0.035),
+            color: colors.shadow.withValues(alpha: 0.035),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -634,11 +635,11 @@ class HomeScreen extends ConsumerWidget {
         color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: colors.primary.withOpacity(0.12),
+          color: colors.primary.withValues(alpha: 0.12),
         ),
         boxShadow: [
           BoxShadow(
-            color: colors.shadow.withOpacity(0.035),
+            color: colors.shadow.withValues(alpha: 0.035),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -733,7 +734,7 @@ class HomeScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
+                  color: color.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: color, size: 25),

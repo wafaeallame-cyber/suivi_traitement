@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,11 +22,7 @@ class TraitementListScreen extends ConsumerWidget {
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final end = DateTime(
-      t.dateFin.year,
-      t.dateFin.month,
-      t.dateFin.day,
-    );
+    final end = DateTime(t.dateFin.year, t.dateFin.month, t.dateFin.day);
 
     if (today.isAfter(end)) return l.completed;
     return l.inProgress;
@@ -36,11 +33,7 @@ class TraitementListScreen extends ConsumerWidget {
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final end = DateTime(
-      t.dateFin.year,
-      t.dateFin.month,
-      t.dateFin.day,
-    );
+    final end = DateTime(t.dateFin.year, t.dateFin.month, t.dateFin.day);
 
     if (today.isAfter(end)) return const Color(0xFF6486B0);
     return _green;
@@ -57,10 +50,7 @@ class TraitementListScreen extends ConsumerWidget {
 
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          vertical: 16,
-          horizontal: 5,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 5),
         decoration: BoxDecoration(
           color: colors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(19),
@@ -136,10 +126,7 @@ class TraitementListScreen extends ConsumerWidget {
 
   Widget _statusBadge(String status, Color color) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 11,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
         color: color.withOpacity(0.09),
         borderRadius: BorderRadius.circular(20),
@@ -185,7 +172,7 @@ class TraitementListScreen extends ConsumerWidget {
 
     final duree = await showDialog<int>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Text(l.renewTreatment),
         content: TextField(
           controller: controller,
@@ -197,7 +184,7 @@ class TraitementListScreen extends ConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l.cancel),
           ),
           FilledButton(
@@ -206,14 +193,12 @@ class TraitementListScreen extends ConsumerWidget {
 
               if (value == null || value < 1 || value > 365) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(l.durationRangeError),
-                  ),
+                  SnackBar(content: Text(l.durationRangeError)),
                 );
                 return;
               }
 
-              Navigator.pop(ctx, value);
+              Navigator.pop(dialogContext, value);
             },
             child: Text(l.confirm),
           ),
@@ -226,11 +211,13 @@ class TraitementListScreen extends ConsumerWidget {
     if (duree == null || !context.mounted) return;
 
     try {
-      await ref.read(traitementRepositoryProvider).renouveler(
-            t,
-            date,
-            duree,
-          );
+      final repository = ref.read(traitementRepositoryProvider);
+
+      if (!t.actif) {
+        await repository.reprendre(t, date, duree);
+      } else {
+        await repository.renouveler(t, date, duree);
+      }
 
       ref.invalidate(traitementsProvider);
       ref.invalidate(statistiquesProvider);
@@ -240,14 +227,16 @@ class TraitementListScreen extends ConsumerWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(l.treatmentCreated),
+          content: Text(
+            t.actif ? l.treatmentCreated : l.inProgress,
+          ),
         ),
       );
     } catch (e) {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.error)),
+        SnackBar(content: Text('${l.error}: $e')),
       );
     }
   }
@@ -280,7 +269,7 @@ class TraitementListScreen extends ConsumerWidget {
     if (action == 'arreter') {
       final confirmer = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (dialogContext) => AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
@@ -288,14 +277,14 @@ class TraitementListScreen extends ConsumerWidget {
           content: Text(l.confirmStopTreatment),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(l.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: _green,
               ),
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: Text(l.stop),
             ),
           ],
@@ -313,16 +302,18 @@ class TraitementListScreen extends ConsumerWidget {
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l.error)),
+            SnackBar(content: Text('${l.error}: $e')),
           );
         }
       }
+
+      return;
     }
 
     if (action == 'supprimer') {
       final confirmer = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (dialogContext) => AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
@@ -330,14 +321,14 @@ class TraitementListScreen extends ConsumerWidget {
           content: Text(l.confirmDeleteTreatment),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: Text(l.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: colors.error,
               ),
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: Text(l.delete),
             ),
           ],
@@ -352,10 +343,16 @@ class TraitementListScreen extends ConsumerWidget {
         ref.invalidate(traitementsProvider);
         ref.invalidate(statistiquesProvider);
         ref.invalidate(toutesLesPrisesProvider);
+
+        if (!context.mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.delete)),
+        );
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l.error)),
+            SnackBar(content: Text('${l.error}: $e')),
           );
         }
       }
@@ -473,13 +470,17 @@ class TraitementListScreen extends ConsumerWidget {
                           value: 'renouveler',
                           child: Row(
                             children: [
-                              const Icon(
-                                Icons.refresh,
+                              Icon(
+                                t.actif
+                                    ? Icons.refresh
+                                    : Icons.play_circle_outline,
                                 color: _green,
                                 size: 20,
                               ),
                               const SizedBox(width: 9),
-                              Text(l.renew),
+                              Text(
+                                t.actif ? l.renew : 'Reprendre',
+                              ),
                             ],
                           ),
                         ),
@@ -542,8 +543,7 @@ class TraitementListScreen extends ConsumerWidget {
                       _infoRow(
                         context,
                         icon: Icons.calendar_month_outlined,
-                        text:
-                            '${_fmt(t.dateDebut)}  →  ${_fmt(t.dateFin)}',
+                        text: '${_fmt(t.dateDebut)}  →  ${_fmt(t.dateFin)}',
                       ),
                     ],
                   ),
@@ -789,6 +789,8 @@ class TraitementListScreen extends ConsumerWidget {
         elevation: 4,
         onPressed: () async {
           await context.push('/traitement/ajout');
+
+          if (!context.mounted) return;
 
           ref.invalidate(traitementsProvider);
           ref.invalidate(statistiquesProvider);

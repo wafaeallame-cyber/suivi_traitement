@@ -1,3 +1,4 @@
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -6,12 +7,36 @@ import '../data/database_helper.dart';
 import 'notification_service.dart';
 
 class StockNotificationService {
-  static const String _payload = 'stock_alert';
+  static const String _payloadPrefix = 'stock_alert:';
+  static const String _testPayloadPrefix = 'stock_alert_test:';
   static const String _preferencePrefix = 'stock_alert_date_';
   static const int _notificationIdBase = 2000000000;
-
-  // معرف مستقل للإشعار التجريبي.
   static const int _testNotificationId = 1999999999;
+
+  static String get _userId =>
+      DatabaseHelper.instance.currentUserId;
+
+  static String _payloadForMedication(
+    String userId,
+    int medicamentId,
+  ) {
+    return '$_payloadPrefix$userId:$medicamentId';
+  }
+
+  static String _preferenceKey(
+    String userId,
+    int medicamentId,
+  ) {
+    return '$_preferencePrefix${userId}_$medicamentId';
+  }
+
+  static bool _belongsToUser(
+    String? payload,
+    String userId,
+  ) {
+    return payload?.startsWith('$_payloadPrefix$userId:') ??
+        false;
+  }
 
   static String _translate(
     String language, {
@@ -62,18 +87,8 @@ class StockNotificationService {
     );
   }
 
-  /// إرسال إشعار تجريبي فوري دون تغيير المخزون أو قاعدة البيانات.
-  /// ترجع false إذا كانت الإشعارات غير مفعلة.
-  static Future<bool> showTestNotification(
-    String medicamentNom,
-  ) async {
-    if (!NotificationService.enabled) {
-      return false;
-    }
-
-    final language = await _getLanguage();
-
-    final details = NotificationDetails(
+  static NotificationDetails _notificationDetails(String language) {
+    return NotificationDetails(
       android: AndroidNotificationDetails(
         'stock_channel',
         _channelName(language),
@@ -89,6 +104,18 @@ class StockNotificationService {
         presentSound: NotificationService.sound,
       ),
     );
+  }
+
+  /// إرسال إشعار تجريبي دون تغيير المخزون أو قاعدة البيانات.
+  static Future<bool> showTestNotification(
+    String medicamentNom,
+  ) async {
+    if (!NotificationService.enabled) {
+      return false;
+    }
+
+    final userId = _userId;
+    final language = await _getLanguage();
 
     await NotificationService.notifications.show(
       id: _testNotificationId,
@@ -104,21 +131,22 @@ class StockNotificationService {
         fr: 'Ceci est une notification de test pour le médicament $medicamentNom. Le stock n’a pas été modifié.',
         en: 'This is a test notification for $medicamentNom. The stock has not been changed.',
       ),
-      notificationDetails: details,
-      payload: 'stock_alert_test',
+      notificationDetails: _notificationDetails(language),
+      payload: '$_testPayloadPrefix$userId',
     );
 
     return true;
   }
 
   static Future<void> refreshAll() async {
+    final userId = _userId;
+
     if (!NotificationService.enabled) {
-      await cancelAll();
+      await cancelForUser(userId);
       return;
     }
 
     final language = await _getLanguage();
-
     final db = await DatabaseHelper.instance.database;
     final prefs = await SharedPreferences.getInstance();
 
@@ -134,11 +162,21 @@ class StockNotificationService {
         ON t.id = p.traitement_id
       INNER JOIN medicament m
         ON m.id = t.medicament_id
-      WHERE t.actif = 1
+      WHERE
+        p.user_id = ?
+        AND t.user_id = ?
+        AND m.user_id = ?
+        AND p.is_deleted = 0
+        AND t.is_deleted = 0
+        AND m.is_deleted = 0
+        AND t.actif = 1
         AND p.statut = 'planifiee'
         AND p.date_heure >= ?
       ORDER BY p.date_heure ASC
     ''', [
+      userId,
+      userId,
+      userId,
       DateTime.now().toIso8601String(),
     ]);
 
@@ -148,21 +186,27 @@ class StockNotificationService {
 
     for (final row in rows) {
       final medicamentId =
-          (row['medicament_id'] as num).toInt();
+          (row['medicament_id'] as num?)?.toInt();
 
       final date = DateTime.tryParse(
-        row['date_heure'].toString(),
+        row['date_heure']?.toString() ?? '',
       );
 
-      if (date == null) continue;
-
       final quantity =
-          (row['quantite_par_prise'] as num).toDouble();
+          (row['quantite_par_prise'] as num?)?.toDouble();
 
       final stock =
-          (row['stock_actuel'] as num).toDouble();
+          (row['stock_actuel'] as num?)?.toDouble();
 
-      if (!quantity.isFinite || quantity <= 0) continue;
+      if (medicamentId == null ||
+          date == null ||
+          quantity == null ||
+          stock == null ||
+          !quantity.isFinite ||
+          quantity <= 0 ||
+          !stock.isFinite) {
+        continue;
+      }
 
       grouped.putIfAbsent(medicamentId, () => []);
       grouped[medicamentId]!.add(_DoseEvent(date, quantity));
@@ -184,8 +228,9 @@ class StockNotificationService {
         .map(_notificationId)
         .toSet();
 
+    // إلغاء تنبيهات المخزون التابعة لهذا الحساب فقط.
     for (final notification in pending) {
-      if (notification.payload == _payload &&
+      if (_belongsToUser(notification.payload, userId) &&
           !activeIds.contains(notification.id)) {
         await NotificationService.notifications.cancel(
           id: notification.id,
@@ -200,12 +245,11 @@ class StockNotificationService {
       events.sort((a, b) => a.date.compareTo(b.date));
 
       final stock = stocks[medicamentId] ?? 0;
-
       final alertDate = _calculateAlertDate(stock, events);
 
       final id = _notificationId(medicamentId);
       final preferenceKey =
-          '$_preferencePrefix$medicamentId';
+          _preferenceKey(userId, medicamentId);
 
       if (alertDate == null) {
         await NotificationService.notifications.cancel(id: id);
@@ -213,15 +257,19 @@ class StockNotificationService {
         continue;
       }
 
-      // تضمين اللغة في البصمة حتى يعاد جدولة الإشعار عند تغيير اللغة.
       final fingerprint =
           '${alertDate.toIso8601String()}|$language';
 
-      final previousFingerprint = prefs.getString(preferenceKey);
+      final previousFingerprint =
+          prefs.getString(preferenceKey);
+
       final existing = pendingById[id];
+      final expectedPayload =
+          _payloadForMedication(userId, medicamentId);
 
       if (previousFingerprint == fingerprint &&
-          existing != null) {
+          existing != null &&
+          existing.payload == expectedPayload) {
         continue;
       }
 
@@ -246,23 +294,6 @@ class StockNotificationService {
         tz.local,
       );
 
-      final details = NotificationDetails(
-        android: AndroidNotificationDetails(
-          'stock_channel',
-          _channelName(language),
-          channelDescription: _channelDescription(language),
-          importance: Importance.max,
-          priority: Priority.high,
-          playSound: NotificationService.sound,
-          enableVibration: NotificationService.vibration,
-        ),
-        iOS: DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: NotificationService.sound,
-        ),
-      );
-
       final title = _translate(
         language,
         ar: 'مخزون الدواء منخفض',
@@ -283,9 +314,9 @@ class StockNotificationService {
           title: title,
           body: body,
           scheduledDate: scheduledTime,
-          notificationDetails: details,
+          notificationDetails: _notificationDetails(language),
           androidScheduleMode: mode,
-          payload: _payload,
+          payload: expectedPayload,
         );
       }
 
@@ -357,13 +388,15 @@ class StockNotificationService {
     return null;
   }
 
-  static Future<void> cancelAll() async {
+  /// إلغاء تنبيهات حساب محدد فقط.
+  static Future<void> cancelForUser(String userId) async {
     final pending =
         await NotificationService.notifications
             .pendingNotificationRequests();
 
     for (final notification in pending) {
-      if (notification.payload == _payload) {
+      if (_belongsToUser(notification.payload, userId) ||
+          notification.payload == '$_testPayloadPrefix$userId') {
         await NotificationService.notifications.cancel(
           id: notification.id,
         );
@@ -372,13 +405,20 @@ class StockNotificationService {
 
     final prefs = await SharedPreferences.getInstance();
 
+    final prefix = '$_preferencePrefix${userId}_';
+
     final keys = prefs.getKeys()
-        .where((key) => key.startsWith(_preferencePrefix))
+        .where((key) => key.startsWith(prefix))
         .toList();
 
     for (final key in keys) {
       await prefs.remove(key);
     }
+  }
+
+  /// إلغاء تنبيهات الحساب الحالي فقط.
+  static Future<void> cancelAll() async {
+    await cancelForUser(_userId);
   }
 }
 

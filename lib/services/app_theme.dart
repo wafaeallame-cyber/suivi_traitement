@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart'
+    show ThemeMode, ValueNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 final ValueNotifier<ThemeMode> appThemeMode =

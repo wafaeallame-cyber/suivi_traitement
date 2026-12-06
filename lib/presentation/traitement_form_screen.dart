@@ -1,10 +1,12 @@
+
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../domain/traitement.dart';
 import '../services/notification_service.dart';
+import '../services/sync_service.dart';
 import '../l10n/app_localizations.dart';
 import 'medicament_providers.dart';
 import 'traitement_providers.dart';
@@ -193,6 +195,9 @@ class _TraitementFormScreenState
         await repository.add(t);
       }
 
+      // Synchroniser le traitement avec Supabase.
+      await SyncService().synchroniserTraitements();
+
       if (!kIsWeb) {
         await NotificationService.refreshReminders();
       }
@@ -209,7 +214,10 @@ class _TraitementFormScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.error)),
+        SnackBar(
+          content: Text('${l.error}: $e'),
+          duration: const Duration(seconds: 5),
+        ),
       );
     } finally {
       if (mounted) {

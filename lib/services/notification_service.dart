@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:ui' show DartPluginRegistrant;
 
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -41,8 +43,8 @@ class NotificationService {
   static bool vibration = true;
   static int advanceMinutes = 0;
 
-  static String _snoozeKeyForDose(int priseId) {
-    return 'snooze_dose_$priseId';
+  static String _snoozeKeyForDose(String userId, int priseId) {
+    return 'snooze_dose_${userId}_$priseId';
   }
 
   static String _translate(
@@ -72,23 +74,35 @@ class NotificationService {
     return 'fr';
   }
 
+  static String get _userId => DatabaseHelper.instance.currentUserId;
+
   static int _notificationIdForDose(int priseId) {
     return _treatmentNotificationIdBase + priseId;
   }
 
-  static String _payloadForDose(int priseId) {
-    return '$_treatmentPayloadPrefix$priseId';
+  static String _payloadForDose(String userId, int priseId) {
+    return '$_treatmentPayloadPrefix$userId:$priseId';
   }
 
-  static int? _priseIdFromPayload(String? payload) {
+  static ({String userId, int priseId})? _parsePayload(String? payload) {
     if (payload == null ||
         !payload.startsWith(_treatmentPayloadPrefix)) {
       return null;
     }
 
-    return int.tryParse(
-      payload.substring(_treatmentPayloadPrefix.length),
-    );
+    final value = payload.substring(_treatmentPayloadPrefix.length);
+    final separator = value.lastIndexOf(':');
+
+    if (separator <= 0 || separator == value.length - 1) {
+      return null;
+    }
+
+    final userId = value.substring(0, separator);
+    final priseId = int.tryParse(value.substring(separator + 1));
+
+    if (userId.isEmpty || priseId == null) return null;
+
+    return (userId: userId, priseId: priseId);
   }
 
   static Future<void> _initializeTimezone() async {
@@ -148,7 +162,9 @@ class NotificationService {
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
 
-    if (enabled) {
+    // لا نحاول جدولة التذكيرات قبل تسجيل الدخول.
+    if (enabled &&
+        Supabase.instance.client.auth.currentUser != null) {
       await refreshReminders();
     }
   }
@@ -224,18 +240,27 @@ class NotificationService {
     return await android?.canScheduleExactNotifications() ?? false;
   }
 
-  static Future<void> _cancelTreatmentReminders() async {
+  static bool _isTreatmentPayloadForUser(
+    String? payload,
+    String userId,
+  ) {
+    return payload?.startsWith(
+          '$_treatmentPayloadPrefix$userId:',
+        ) ??
+        false;
+  }
+
+  static Future<void> _cancelTreatmentReminders(
+    String userId,
+  ) async {
     final pending =
         await notifications.pendingNotificationRequests();
 
     for (final notification in pending) {
       final payload = notification.payload;
 
-      final isTreatmentReminder =
-          payload == _legacyTreatmentPayload ||
-          (payload?.startsWith(_treatmentPayloadPrefix) ?? false);
-
-      if (isTreatmentReminder) {
+      if (_isTreatmentPayloadForUser(payload, userId) ||
+          payload == _legacyTreatmentPayload) {
         await notifications.cancel(id: notification.id);
       }
     }
@@ -250,7 +275,8 @@ class NotificationService {
     if (value) {
       await refreshReminders(forceReschedule: true);
     } else {
-      await _cancelTreatmentReminders();
+      final userId = _userId;
+      await _cancelTreatmentReminders(userId);
       await StockNotificationService.cancelAll();
     }
   }
@@ -288,16 +314,17 @@ class NotificationService {
     }
   }
 
-  /// يحدّث التذكيرات مع الحفاظ على وقت التأجيل.
   static Future<void> refreshReminders({
     bool forceReschedule = false,
   }) async {
     if (!enabled) {
-      await _cancelTreatmentReminders();
+      final userId = _userId;
+      await _cancelTreatmentReminders(userId);
       await StockNotificationService.cancelAll();
       return;
     }
 
+    final userId = _userId;
     final language = await _getLanguage();
     final prefs = await SharedPreferences.getInstance();
     final db = await DatabaseHelper.instance.database;
@@ -316,10 +343,16 @@ class NotificationService {
       INNER JOIN medicament m
         ON m.id = t.medicament_id
       WHERE
-        t.actif = 1
+        p.user_id = ?
+        AND t.user_id = ?
+        AND m.user_id = ?
+        AND p.is_deleted = 0
+        AND t.is_deleted = 0
+        AND m.is_deleted = 0
+        AND t.actif = 1
         AND p.statut = 'planifiee'
       ORDER BY p.date_heure ASC
-    ''');
+    ''', [userId, userId, userId]);
 
     final now = tz.TZDateTime.now(tz.local);
     final canExact = await _canScheduleExact();
@@ -348,7 +381,6 @@ class NotificationService {
       }
 
       final dateHeure = DateTime.tryParse(dateString);
-
       if (dateHeure == null) continue;
 
       final originalDate = tz.TZDateTime.from(
@@ -356,12 +388,11 @@ class NotificationService {
         tz.local,
       ).subtract(Duration(minutes: advanceMinutes));
 
-      // Diagnostic temporaire du توقيت الجرعة
       debugPrint('DOSE ID: $priseId');
       debugPrint('SAVED DATE: $dateString');
       debugPrint('SCHEDULED DATE: $originalDate');
 
-      final snoozeKey = _snoozeKeyForDose(priseId);
+      final snoozeKey = _snoozeKeyForDose(userId, priseId);
       final snoozeTimestamp = prefs.getInt(snoozeKey);
 
       late final tz.TZDateTime scheduledDate;
@@ -385,7 +416,7 @@ class NotificationService {
       if (!scheduledDate.isAfter(now)) continue;
 
       final notificationId = _notificationIdForDose(priseId);
-      final payload = _payloadForDose(priseId);
+      final payload = _payloadForDose(userId, priseId);
 
       final title = _translate(
         language,
@@ -432,13 +463,10 @@ class NotificationService {
     }
 
     for (final notification in pending) {
-      final payload = notification.payload;
-
-      final isTreatmentReminder =
-          payload == _legacyTreatmentPayload ||
-          (payload?.startsWith(_treatmentPayloadPrefix) ?? false);
-
-      if (isTreatmentReminder &&
+      if (_isTreatmentPayloadForUser(
+            notification.payload,
+            userId,
+          ) &&
           !expectedIds.contains(notification.id)) {
         await notifications.cancel(id: notification.id);
       }
@@ -459,6 +487,7 @@ class NotificationService {
   }
 
   static Future<Map<String, Object?>?> _getDoseDetails(
+    String userId,
     int priseId,
   ) async {
     final db = await DatabaseHelper.instance.database;
@@ -475,10 +504,17 @@ class NotificationService {
         ON t.id = p.traitement_id
       INNER JOIN medicament m
         ON m.id = t.medicament_id
-      WHERE p.id = ?
+      WHERE
+        p.id = ?
+        AND p.user_id = ?
+        AND t.user_id = ?
+        AND m.user_id = ?
+        AND p.is_deleted = 0
+        AND t.is_deleted = 0
+        AND m.is_deleted = 0
       LIMIT 1
       ''',
-      [priseId],
+      [priseId, userId, userId, userId],
     );
 
     if (rows.isEmpty) return null;
@@ -490,16 +526,21 @@ class NotificationService {
     NotificationResponse response,
   ) async {
     try {
-      final priseId = _priseIdFromPayload(response.payload);
+      final payloadData = _parsePayload(response.payload);
+      if (payloadData == null) return;
 
-      if (priseId == null) return;
+      final userId = _userId;
+
+      if (payloadData.userId != userId) return;
+
+      final priseId = payloadData.priseId;
 
       await _initializeTimezone();
       await loadSettings();
 
       final prefs = await SharedPreferences.getInstance();
       final notificationId = _notificationIdForDose(priseId);
-      final snoozeKey = _snoozeKeyForDose(priseId);
+      final snoozeKey = _snoozeKeyForDose(userId, priseId);
       final actionId = response.actionId;
 
       if (actionId == _actionIgnorer) {
@@ -508,7 +549,7 @@ class NotificationService {
         return;
       }
 
-      final doseDetails = await _getDoseDetails(priseId);
+      final doseDetails = await _getDoseDetails(userId, priseId);
 
       if (doseDetails == null) {
         await notifications.cancel(id: notificationId);
@@ -541,6 +582,7 @@ class NotificationService {
 
       if (actionId == _actionReporter) {
         await _reporterDose(
+          userId: userId,
           priseId: priseId,
           doseDetails: doseDetails,
         );
@@ -552,10 +594,11 @@ class NotificationService {
   }
 
   static Future<void> _reporterDose({
+    required String userId,
     required int priseId,
     required Map<String, Object?> doseDetails,
   }) async {
-    if (!enabled) return;
+    if (!enabled || userId != _userId) return;
 
     final language = await _getLanguage();
 
@@ -578,7 +621,7 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
 
     await prefs.setInt(
-      _snoozeKeyForDose(priseId),
+      _snoozeKeyForDose(userId, priseId),
       nouvelleDate.millisecondsSinceEpoch,
     );
 
@@ -602,7 +645,7 @@ class NotificationService {
       body: body,
       scheduledDate: nouvelleDate,
       notificationDetails: _treatmentNotificationDetails(language),
-      payload: _payloadForDose(priseId),
+      payload: _payloadForDose(userId, priseId),
       androidScheduleMode: canExact
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
