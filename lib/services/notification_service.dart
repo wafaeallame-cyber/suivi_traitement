@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:ui' show DartPluginRegistrant;
 
@@ -85,8 +84,7 @@ class NotificationService {
   }
 
   static ({String userId, int priseId})? _parsePayload(String? payload) {
-    if (payload == null ||
-        !payload.startsWith(_treatmentPayloadPrefix)) {
+    if (payload == null || !payload.startsWith(_treatmentPayloadPrefix)) {
       return null;
     }
 
@@ -109,13 +107,11 @@ class NotificationService {
     tz.initializeTimeZones();
 
     try {
-      final timeZoneName =
-          await FlutterTimezone.getLocalTimezone();
+      final timeZoneName = await FlutterTimezone.getLocalTimezone();
 
-      final locationName =
-          timeZoneName == 'GMT' || timeZoneName == 'UTC'
-              ? 'Africa/Casablanca'
-              : timeZoneName;
+      final locationName = timeZoneName == 'GMT' || timeZoneName == 'UTC'
+          ? 'Africa/Casablanca'
+          : timeZoneName;
 
       tz.setLocalLocation(tz.getLocation(locationName));
 
@@ -152,35 +148,28 @@ class NotificationService {
       onDidReceiveNotificationResponse: (response) {
         unawaited(handleNotificationResponse(response));
       },
-      onDidReceiveBackgroundNotificationResponse:
-          notificationTapBackground,
+      onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
     );
 
-    final android = notifications.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
 
     // لا نحاول جدولة التذكيرات قبل تسجيل الدخول.
-    if (enabled &&
-        Supabase.instance.client.auth.currentUser != null) {
+    if (enabled && Supabase.instance.client.auth.currentUser != null) {
       await refreshReminders();
     }
   }
 
-  static List<AndroidNotificationAction> _notificationActions(
-    String language,
-  ) {
+  static List<AndroidNotificationAction> _notificationActions(String language) {
     return [
       AndroidNotificationAction(
         _actionPris,
-        _translate(
-          language,
-          ar: 'تم التناول',
-          fr: 'Pris',
-          en: 'Taken',
-        ),
+        _translate(language, ar: 'تم التناول', fr: 'Pris', en: 'Taken'),
         cancelNotification: true,
       ),
       AndroidNotificationAction(
@@ -195,20 +184,13 @@ class NotificationService {
       ),
       AndroidNotificationAction(
         _actionIgnorer,
-        _translate(
-          language,
-          ar: 'تجاهل',
-          fr: 'Ignorer',
-          en: 'Dismiss',
-        ),
+        _translate(language, ar: 'تجاهل', fr: 'Ignorer', en: 'Dismiss'),
         cancelNotification: true,
       ),
     ];
   }
 
-  static NotificationDetails _treatmentNotificationDetails(
-    String language,
-  ) {
+  static NotificationDetails _treatmentNotificationDetails(String language) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         'traitement_channel',
@@ -234,27 +216,20 @@ class NotificationService {
   }
 
   static Future<bool> _canScheduleExact() async {
-    final android = notifications.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     return await android?.canScheduleExactNotifications() ?? false;
   }
 
-  static bool _isTreatmentPayloadForUser(
-    String? payload,
-    String userId,
-  ) {
-    return payload?.startsWith(
-          '$_treatmentPayloadPrefix$userId:',
-        ) ??
-        false;
+  static bool _isTreatmentPayloadForUser(String? payload, String userId) {
+    return payload?.startsWith('$_treatmentPayloadPrefix$userId:') ?? false;
   }
 
-  static Future<void> _cancelTreatmentReminders(
-    String userId,
-  ) async {
-    final pending =
-        await notifications.pendingNotificationRequests();
+  static Future<void> _cancelTreatmentReminders(String userId) async {
+    final pending = await notifications.pendingNotificationRequests();
 
     for (final notification in pending) {
       final payload = notification.payload;
@@ -314,9 +289,7 @@ class NotificationService {
     }
   }
 
-  static Future<void> refreshReminders({
-    bool forceReschedule = false,
-  }) async {
+  static Future<void> refreshReminders({bool forceReschedule = false}) async {
     if (!enabled) {
       final userId = _userId;
       await _cancelTreatmentReminders(userId);
@@ -329,7 +302,8 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
     final db = await DatabaseHelper.instance.database;
 
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT
         p.id AS prise_id,
         p.date_heure AS date_heure,
@@ -352,17 +326,17 @@ class NotificationService {
         AND t.actif = 1
         AND p.statut = 'planifiee'
       ORDER BY p.date_heure ASC
-    ''', [userId, userId, userId]);
+    ''',
+      [userId, userId, userId],
+    );
 
     final now = tz.TZDateTime.now(tz.local);
     final canExact = await _canScheduleExact();
 
-    final pending =
-        await notifications.pendingNotificationRequests();
+    final pending = await notifications.pendingNotificationRequests();
 
     final pendingById = {
-      for (final notification in pending)
-        notification.id: notification,
+      for (final notification in pending) notification.id: notification,
     };
 
     final expectedIds = <int>{};
@@ -387,10 +361,6 @@ class NotificationService {
         dateHeure,
         tz.local,
       ).subtract(Duration(minutes: advanceMinutes));
-
-      debugPrint('DOSE ID: $priseId');
-      debugPrint('SAVED DATE: $dateString');
-      debugPrint('SCHEDULED DATE: $originalDate');
 
       final snoozeKey = _snoozeKeyForDose(userId, priseId);
       final snoozeTimestamp = prefs.getInt(snoozeKey);
@@ -436,7 +406,8 @@ class NotificationService {
 
       final existing = pendingById[notificationId];
 
-      final unchanged = existing != null &&
+      final unchanged =
+          existing != null &&
           existing.payload == payload &&
           existing.title == title &&
           existing.body == body;
@@ -463,10 +434,7 @@ class NotificationService {
     }
 
     for (final notification in pending) {
-      if (_isTreatmentPayloadForUser(
-            notification.payload,
-            userId,
-          ) &&
+      if (_isTreatmentPayloadForUser(notification.payload, userId) &&
           !expectedIds.contains(notification.id)) {
         await notifications.cancel(id: notification.id);
       }
@@ -568,10 +536,7 @@ class NotificationService {
       if (actionId == _actionPris) {
         final repository = TraitementRepository();
 
-        await repository.changerStatut(
-          priseId,
-          'prise',
-        );
+        await repository.changerStatut(priseId, 'prise');
 
         await notifications.cancel(id: notificationId);
         await prefs.remove(snoozeKey);
@@ -602,21 +567,16 @@ class NotificationService {
 
     final language = await _getLanguage();
 
-    final medicament = doseDetails['medicament_nom']?.toString() ??
-        _translate(
-          language,
-          ar: 'دواء',
-          fr: 'Médicament',
-          en: 'Medication',
-        );
+    final medicament =
+        doseDetails['medicament_nom']?.toString() ??
+        _translate(language, ar: 'دواء', fr: 'Médicament', en: 'Medication');
 
     final dose = doseDetails['dose']?.toString() ?? '';
 
     final canExact = await _canScheduleExact();
 
-    final nouvelleDate = tz.TZDateTime.now(tz.local).add(
-      const Duration(minutes: 10),
-    );
+    final nouvelleDate = tz.TZDateTime.now(tz.local)
+        .add(const Duration(minutes: 10));
 
     final prefs = await SharedPreferences.getInstance();
 

@@ -1,34 +1,10 @@
-
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../data/database_helper.dart';
 
 class SyncService {
   final SupabaseClient _supabase = Supabase.instance.client;
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
-
-  Future<void> verifierMedicamentsLocaux() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) {
-      throw Exception('Aucun utilisateur connecté.');
-    }
-
-    final db = await _dbHelper.database;
-    final rows = await db.rawQuery(
-      'SELECT id, nom, user_id FROM medicament ORDER BY id ASC',
-    );
-
-    print('===== VERIFICATION MEDICAMENTS =====');
-
-    for (final row in rows) {
-      final lie = row['user_id'] == user.id;
-      print(
-        'ID: ${row['id']} | Nom: ${row['nom']} | '
-        'User ID: ${row['user_id']} | Etat: ${lie ? 'LIE' : 'NON LIE'}',
-      );
-    }
-
-    print('===== FIN VERIFICATION =====');
-  }
 
   // =========================
   // SUPPRESSION MEDICAMENTS
@@ -62,9 +38,7 @@ class SyncService {
               .select('id');
 
           if (result.isEmpty) {
-            throw Exception(
-              'Suppression Supabase non confirmée : $supabaseId',
-            );
+            throw Exception('Suppression Supabase non confirmée : $supabaseId');
           }
         }
 
@@ -158,10 +132,7 @@ class SyncService {
 
         await db.update(
           'medicament',
-          {
-            'supabase_id': inserted['id'],
-            'sync_status': 'synced',
-          },
+          {'supabase_id': inserted['id'], 'sync_status': 'synced'},
           where: 'id = ? AND user_id = ?',
           whereArgs: [localId, user.id],
         );
@@ -200,7 +171,8 @@ class SyncService {
 
     await synchroniserSuppressionsTraitements();
 
-    final traitements = await db.rawQuery('''
+    final traitements = await db.rawQuery(
+      '''
       SELECT
         t.*,
         m.supabase_id AS medicament_supabase_id
@@ -210,14 +182,15 @@ class SyncService {
         AND m.is_deleted = 0
         AND t.is_deleted = 0
       ORDER BY t.id ASC
-    ''', [user.id]);
+    ''',
+      [user.id],
+    );
 
     print('===== SYNCHRONISATION TRAITEMENTS =====');
 
     for (final traitement in traitements) {
       final localId = traitement['id'] as int;
-      final medicamentId =
-          traitement['medicament_supabase_id'] as int?;
+      final medicamentId = traitement['medicament_supabase_id'] as int?;
 
       if (medicamentId == null) {
         print('Traitement $localId ignoré : médicament non synchronisé.');
@@ -225,8 +198,7 @@ class SyncService {
       }
 
       final traitementUserId = traitement['user_id'];
-      if (traitementUserId != null &&
-          traitementUserId != user.id) {
+      if (traitementUserId != null && traitementUserId != user.id) {
         continue;
       }
 
@@ -242,8 +214,7 @@ class SyncService {
         'dose': traitement['dose'],
         'quantite_par_prise': traitement['quantite_par_prise'],
         'horaires': horaires,
-        'date_debut':
-            traitement['date_debut'].toString().split('T').first,
+        'date_debut': traitement['date_debut'].toString().split('T').first,
         'duree_jours': traitement['duree_jours'],
         'repas': traitement['repas'],
         'actif': (traitement['actif'] as num) == 1,
@@ -277,10 +248,7 @@ class SyncService {
 
         await db.update(
           'traitement',
-          {
-            'user_id': user.id,
-            'sync_status': 'synced',
-          },
+          {'user_id': user.id, 'sync_status': 'synced'},
           where: 'id = ?',
           whereArgs: [localId],
         );
@@ -354,9 +322,7 @@ class SyncService {
               .select('id');
 
           if (result.isEmpty) {
-            throw Exception(
-              'Suppression Supabase non confirmée : $supabaseId',
-            );
+            throw Exception('Suppression Supabase non confirmée : $supabaseId');
           }
         }
 
@@ -451,7 +417,8 @@ class SyncService {
     // Supprimer d'abord les prises marquées comme supprimées.
     await synchroniserSuppressionsPrisesPlanifiees();
 
-    final prises = await db.rawQuery('''
+    final prises = await db.rawQuery(
+      '''
       SELECT
         p.*,
         t.supabase_id AS traitement_supabase_id
@@ -461,14 +428,15 @@ class SyncService {
         AND t.is_deleted = 0
         AND p.is_deleted = 0
       ORDER BY p.id ASC
-    ''', [user.id]);
+    ''',
+      [user.id],
+    );
 
     print('===== SYNCHRONISATION PRISES =====');
 
     for (final prise in prises) {
       final localId = prise['id'] as int;
-      final traitementId =
-          prise['traitement_supabase_id'] as int?;
+      final traitementId = prise['traitement_supabase_id'] as int?;
 
       if (traitementId == null) {
         print('Prise $localId ignorée : traitement non synchronisé.');
@@ -481,8 +449,7 @@ class SyncService {
       }
 
       final stockDeducted = prise['stock_deducted'];
-      final stockDeductedBool =
-          stockDeducted == true || stockDeducted == 1;
+      final stockDeductedBool = stockDeducted == true || stockDeducted == 1;
 
       final data = <String, dynamic>{
         'user_id': user.id,
@@ -521,10 +488,7 @@ class SyncService {
 
         await db.update(
           'prise_planifiee',
-          {
-            'user_id': user.id,
-            'sync_status': 'synced',
-          },
+          {'user_id': user.id, 'sync_status': 'synced'},
           where: 'id = ?',
           whereArgs: [localId],
         );
@@ -548,7 +512,8 @@ class SyncService {
 
     final db = await _dbHelper.database;
 
-    final mouvements = await db.rawQuery('''
+    final mouvements = await db.rawQuery(
+      '''
       SELECT
         sm.*,
         m.supabase_id AS medicament_supabase_id,
@@ -565,24 +530,23 @@ class SyncService {
         AND m.is_deleted = 0
         AND sm.is_deleted = 0
       ORDER BY sm.id ASC
-    ''', [user.id]);
+    ''',
+      [user.id],
+    );
 
     print('===== SYNCHRONISATION MOUVEMENTS STOCK =====');
 
     for (final mouvement in mouvements) {
       final localId = mouvement['id'] as int;
 
-      final medicamentId =
-          mouvement['medicament_supabase_id'] as int?;
+      final medicamentId = mouvement['medicament_supabase_id'] as int?;
 
       final traitementLocalId = mouvement['traitement_id'];
       final priseLocalId = mouvement['prise_id'];
 
-      final traitementId =
-          mouvement['traitement_supabase_id'] as int?;
+      final traitementId = mouvement['traitement_supabase_id'] as int?;
 
-      final priseId =
-          mouvement['prise_supabase_id'] as int?;
+      final priseId = mouvement['prise_supabase_id'] as int?;
 
       if (medicamentId == null) continue;
 
@@ -595,8 +559,7 @@ class SyncService {
       }
 
       final mouvementUserId = mouvement['user_id'];
-      if (mouvementUserId != null &&
-          mouvementUserId != user.id) {
+      if (mouvementUserId != null && mouvementUserId != user.id) {
         continue;
       }
 
@@ -639,10 +602,7 @@ class SyncService {
 
         await db.update(
           'stock_mouvement',
-          {
-            'user_id': user.id,
-            'sync_status': 'synced',
-          },
+          {'user_id': user.id, 'sync_status': 'synced'},
           where: 'id = ?',
           whereArgs: [localId],
         );

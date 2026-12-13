@@ -123,6 +123,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancel => 'Annuler';
 
   @override
+  String get logout => 'Déconnexion';
+
+  @override
+  String get logoutConfirmation => 'Voulez-vous vraiment vous déconnecter ?';
+
+  @override
+  String get showMenu => 'Afficher le menu';
+
+  @override
+  String get hideMenu => 'Masquer le menu';
+
+  @override
   String get statistics => 'Statistiques';
 
   @override

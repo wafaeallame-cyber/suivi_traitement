@@ -1,5 +1,5 @@
 name: suivi_traitement
-description: "A new Flutter project."
+description: "Suivi des médicaments, traitements, rappels et stocks."
 publish_to: 'none'
 
 version: 1.0.0+1

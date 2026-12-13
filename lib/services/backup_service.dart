@@ -10,17 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/database_helper.dart';
 
 class BackupService {
+  static const int _minimumSupportedSchemaVersion = 8;
+
   static Future<String> _getLanguage() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('language') ?? 'fr';
   }
 
-  static String _tr(
-    String lang,
-    String ar,
-    String fr,
-    String en,
-  ) {
+  static String _tr(String lang, String ar, String fr, String en) {
     switch (lang) {
       case 'ar':
         return ar;
@@ -32,9 +29,7 @@ class BackupService {
   }
 
   // حذف ملفات SQLite الجانبية بعد إغلاق قاعدة البيانات
-  static Future<void> _supprimerFichiersTemporaires(
-    String path,
-  ) async {
+  static Future<void> _supprimerFichiersTemporaires(String path) async {
     for (final suffix in ['-wal', '-shm']) {
       final file = File('$path$suffix');
 
@@ -75,9 +70,7 @@ class BackupService {
 
     final directory = await getApplicationDocumentsDirectory();
 
-    final backupDirectory = Directory(
-      p.join(directory.path, 'sauvegardes'),
-    );
+    final backupDirectory = Directory(p.join(directory.path, 'sauvegardes'));
 
     if (!await backupDirectory.exists()) {
       await backupDirectory.create(recursive: true);
@@ -125,12 +118,7 @@ class BackupService {
 
     if (!await file.exists()) {
       throw Exception(
-        _tr(
-          lang,
-          'الملف غير موجود',
-          'Fichier introuvable',
-          'File not found',
-        ),
+        _tr(lang, 'الملف غير موجود', 'Fichier introuvable', 'File not found'),
       );
     }
 
@@ -145,16 +133,10 @@ class BackupService {
       );
     }
 
-    final db = await openDatabase(
-      path,
-      readOnly: true,
-      singleInstance: false,
-    );
+    final db = await openDatabase(path, readOnly: true, singleInstance: false);
 
     try {
-      final integrity = await db.rawQuery(
-        'PRAGMA integrity_check',
-      );
+      final integrity = await db.rawQuery('PRAGMA integrity_check');
 
       if (integrity.isEmpty ||
           integrity.first.values.first.toString() != 'ok') {
@@ -168,12 +150,15 @@ class BackupService {
         );
       }
 
-      final version = await db.rawQuery(
-        'PRAGMA user_version',
-      );
+      final version = await db.rawQuery('PRAGMA user_version');
 
-      if (version.isEmpty ||
-          version.first['user_version'].toString() != '8') {
+      final schemaVersion = version.isEmpty
+          ? null
+          : int.tryParse(version.first['user_version'].toString());
+
+      if (schemaVersion == null ||
+          schemaVersion < _minimumSupportedSchemaVersion ||
+          schemaVersion > DatabaseHelper.schemaVersion) {
         throw Exception(
           _tr(
             lang,
@@ -190,9 +175,7 @@ class BackupService {
         WHERE type = 'table'
       ''');
 
-      final names = tables
-          .map((table) => table['name'].toString())
-          .toSet();
+      final names = tables.map((table) => table['name'].toString()).toSet();
 
       const requiredTables = {
         'medicament',
@@ -233,12 +216,7 @@ class BackupService {
     if (!await selectedFile.exists()) {
       final lang = await _getLanguage();
       throw Exception(
-        _tr(
-          lang,
-          'الملف غير موجود',
-          'Fichier introuvable',
-          'File not found',
-        ),
+        _tr(lang, 'الملف غير موجود', 'Fichier introuvable', 'File not found'),
       );
     }
 
@@ -247,17 +225,11 @@ class BackupService {
 
     final dbPath = await getDatabasesPath();
 
-    final destination = File(
-      p.join(dbPath, 'suivi_traitement.db'),
-    );
+    final destination = File(p.join(dbPath, 'suivi_traitement.db'));
 
-    final temporary = File(
-      '${destination.path}.restore_temp',
-    );
+    final temporary = File('${destination.path}.restore_temp');
 
-    final ancienneBase = File(
-      '${destination.path}.restore_old',
-    );
+    final ancienneBase = File('${destination.path}.restore_old');
 
     await temporary.parent.create(recursive: true);
 
@@ -272,9 +244,7 @@ class BackupService {
       await _verifierBase(temporary.path);
 
       // حذف الملفات الجانبية بعد إغلاق قاعدة البيانات
-      await _supprimerFichiersTemporaires(
-        destination.path,
-      );
+      await _supprimerFichiersTemporaires(destination.path);
 
       // حذف نسخة قديمة مؤقتة إن وجدت
       if (await ancienneBase.exists()) {
@@ -297,16 +267,13 @@ class BackupService {
         await ancienneBase.delete();
       }
 
-      await _supprimerFichiersTemporaires(
-        destination.path,
-      );
+      await _supprimerFichiersTemporaires(destination.path);
 
       // إعادة فتح القاعدة عند أول استعمال لاحق
       DatabaseHelper.instance.resetDatabase();
     } catch (e) {
       // حذف الملف الجديد إذا وقع خطأ
-      if (await destination.exists() &&
-          await ancienneBase.exists()) {
+      if (await destination.exists() && await ancienneBase.exists()) {
         await destination.delete();
       }
 
@@ -319,9 +286,7 @@ class BackupService {
         await temporary.delete();
       }
 
-      await _supprimerFichiersTemporaires(
-        destination.path,
-      );
+      await _supprimerFichiersTemporaires(destination.path);
 
       DatabaseHelper.instance.resetDatabase();
 

@@ -322,6 +322,30 @@ abstract class AppLocalizations {
   /// **'Annuler'**
   String get cancel;
 
+  /// No description provided for @logout.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déconnexion'**
+  String get logout;
+
+  /// No description provided for @logoutConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voulez-vous vraiment vous déconnecter ?'**
+  String get logoutConfirmation;
+
+  /// No description provided for @showMenu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher le menu'**
+  String get showMenu;
+
+  /// No description provided for @hideMenu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer le menu'**
+  String get hideMenu;
+
   /// No description provided for @statistics.
   ///
   /// In fr, this message translates to:

@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -15,8 +14,7 @@ import 'suivi_prises_screen.dart';
 import 'medicament_providers.dart';
 import 'traitement_providers.dart';
 
-final profilAccueilProvider =
-    FutureProvider<Map<String, dynamic>?>((ref) {
+final profilAccueilProvider = FutureProvider<Map<String, dynamic>?>((ref) {
   return DatabaseHelper.instance.getProfil();
 });
 
@@ -95,8 +93,7 @@ class HomeScreen extends ConsumerWidget {
                             data: (data) {
                               final prenom =
                                   data?['prenom']?.toString().trim() ?? '';
-                              final nom =
-                                  data?['nom']?.toString().trim() ?? '';
+                              final nom = data?['nom']?.toString().trim() ?? '';
                               final nomComplet = '$prenom $nom'.trim();
 
                               return Text(
@@ -117,18 +114,9 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     profil.when(
-                      loading: () => _profileButton(
-                        context,
-                        ref,
-                        null,
-                        colors,
-                      ),
-                      error: (_, _) => _profileButton(
-                        context,
-                        ref,
-                        null,
-                        colors,
-                      ),
+                      loading: () => _profileButton(context, ref, null, colors),
+                      error: (_, _) =>
+                          _profileButton(context, ref, null, colors),
                       data: (data) => _profileButton(
                         context,
                         ref,
@@ -233,12 +221,7 @@ class HomeScreen extends ConsumerWidget {
                   data: (prises) => traitements.when(
                     loading: () => _loadingCard(colors),
                     error: (_, _) => _errorCard(l.error, colors),
-                    data: (items) => _nextDoseCard(
-                      prises,
-                      items,
-                      l,
-                      colors,
-                    ),
+                    data: (items) => _nextDoseCard(prises, items, l, colors),
                   ),
                 ),
 
@@ -260,8 +243,7 @@ class HomeScreen extends ConsumerWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  const MedicamentListScreen(),
+                              builder: (_) => const MedicamentListScreen(),
                             ),
                           );
                         },
@@ -279,8 +261,7 @@ class HomeScreen extends ConsumerWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  const TraitementListScreen(),
+                              builder: (_) => const TraitementListScreen(),
                             ),
                           );
                         },
@@ -298,8 +279,7 @@ class HomeScreen extends ConsumerWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  const SuiviPrisesScreen(),
+                              builder: (_) => const SuiviPrisesScreen(),
                             ),
                           );
                         },
@@ -383,7 +363,8 @@ class HomeScreen extends ConsumerWidget {
     String? photoPath,
     ColorScheme colors,
   ) {
-    final photoExiste = photoPath != null &&
+    final photoExiste =
+        photoPath != null &&
         photoPath.isNotEmpty &&
         File(photoPath).existsSync();
 
@@ -401,8 +382,7 @@ class HomeScreen extends ConsumerWidget {
         child: CircleAvatar(
           radius: 25,
           backgroundColor: colors.primaryContainer,
-          backgroundImage:
-              photoExiste ? FileImage(File(photoPath)) : null,
+          backgroundImage: photoExiste ? FileImage(File(photoPath)) : null,
           child: !photoExiste
               ? Icon(
                   Icons.person_rounded,
@@ -433,21 +413,20 @@ class HomeScreen extends ConsumerWidget {
   ) {
     final now = DateTime.now();
 
-    final aujourdHui = prises.where(
-      (p) =>
-          p.dateHeure.year == now.year &&
-          p.dateHeure.month == now.month &&
-          p.dateHeure.day == now.day,
-    ).toList();
+    final aujourdHui = prises
+        .where(
+          (p) =>
+              p.dateHeure.year == now.year &&
+              p.dateHeure.month == now.month &&
+              p.dateHeure.day == now.day,
+        )
+        .toList();
 
-    final effectuees =
-        aujourdHui.where((p) => p.statut == 'prise').length;
+    final effectuees = aujourdHui.where((p) => p.statut == 'prise').length;
 
-    final oubliees =
-        aujourdHui.where((p) => p.statut == 'oubliee').length;
+    final oubliees = aujourdHui.where((p) => p.statut == 'oubliee').length;
 
-    final restantes =
-        aujourdHui.where((p) => p.statut == 'planifiee').length;
+    final restantes = aujourdHui.where((p) => p.statut == 'planifiee').length;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -499,13 +478,10 @@ class HomeScreen extends ConsumerWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: LinearProgressIndicator(
-              value: aujourdHui.isEmpty
-                  ? 0
-                  : effectuees / aujourdHui.length,
+              value: aujourdHui.isEmpty ? 0 : effectuees / aujourdHui.length,
               minHeight: 9,
               backgroundColor: colors.primaryContainer,
-              valueColor:
-                  AlwaysStoppedAnimation(colors.primary),
+              valueColor: AlwaysStoppedAnimation(colors.primary),
             ),
           ),
           const SizedBox(height: 8),
@@ -513,10 +489,7 @@ class HomeScreen extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               l.scheduledToday(aujourdHui.length),
-              style: TextStyle(
-                fontSize: 12,
-                color: colors.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
           ),
         ],
@@ -565,12 +538,11 @@ class HomeScreen extends ConsumerWidget {
   ) {
     final now = DateTime.now();
 
-    final prochaines = prises.where(
-      (p) =>
-          p.statut == 'planifiee' &&
-          !p.dateHeure.isBefore(now),
-    ).toList()
-      ..sort((a, b) => a.dateHeure.compareTo(b.dateHeure));
+    final prochaines =
+        prises
+            .where((p) => p.statut == 'planifiee' && !p.dateHeure.isBefore(now))
+            .toList()
+          ..sort((a, b) => a.dateHeure.compareTo(b.dateHeure));
 
     if (prochaines.isEmpty) {
       return Container(
@@ -582,11 +554,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.check_circle_outline,
-              color: colors.primary,
-              size: 28,
-            ),
+            Icon(Icons.check_circle_outline, color: colors.primary, size: 28),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -612,8 +580,7 @@ class HomeScreen extends ConsumerWidget {
       }
     }
 
-    final nomMedicament =
-        traitement?.medicamentNom ?? l.medication;
+    final nomMedicament = traitement?.medicamentNom ?? l.medication;
 
     final date = prochaine.dateHeure;
 
@@ -622,11 +589,9 @@ class HomeScreen extends ConsumerWidget {
         '${date.minute.toString().padLeft(2, '0')}';
 
     final dateTexte =
-        date.year == now.year &&
-                date.month == now.month &&
-                date.day == now.day
-            ? l.today
-            : '${date.day}/${date.month}/${date.year}';
+        date.year == now.year && date.month == now.month && date.day == now.day
+        ? l.today
+        : '${date.day}/${date.month}/${date.year}';
 
     return Container(
       width: double.infinity,
@@ -634,9 +599,7 @@ class HomeScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.12),
-        ),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.12)),
         boxShadow: [
           BoxShadow(
             color: colors.shadow.withValues(alpha: 0.035),
@@ -725,10 +688,7 @@ class HomeScreen extends ConsumerWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: 17,
-            horizontal: 7,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 7),
           child: Column(
             children: [
               Container(
@@ -838,11 +798,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _adherenceCard(
-    String title,
-    double taux,
-    ColorScheme colors,
-  ) {
+  Widget _adherenceCard(String title, double taux, ColorScheme colors) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -855,10 +811,7 @@ class HomeScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.favorite_rounded,
-                color: colors.primary,
-              ),
+              Icon(Icons.favorite_rounded, color: colors.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -887,8 +840,7 @@ class HomeScreen extends ConsumerWidget {
               value: (taux / 100).clamp(0.0, 1.0),
               minHeight: 10,
               backgroundColor: colors.primaryContainer,
-              valueColor:
-                  AlwaysStoppedAnimation(colors.primary),
+              valueColor: AlwaysStoppedAnimation(colors.primary),
             ),
           ),
         ],
@@ -896,22 +848,14 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _iconContainer(
-    IconData icon,
-    Color color,
-    ColorScheme colors,
-  ) {
+  Widget _iconContainer(IconData icon, Color color, ColorScheme colors) {
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Icon(
-        icon,
-        color: color,
-        size: 23,
-      ),
+      child: Icon(icon, color: color, size: 23),
     );
   }
 
@@ -926,10 +870,7 @@ class HomeScreen extends ConsumerWidget {
       child: SizedBox(
         width: 22,
         height: 22,
-        child: CircularProgressIndicator(
-          color: colors.primary,
-          strokeWidth: 2,
-        ),
+        child: CircularProgressIndicator(color: colors.primary, strokeWidth: 2),
       ),
     );
   }
@@ -942,10 +883,7 @@ class HomeScreen extends ConsumerWidget {
         color: colors.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(
-        message,
-        style: TextStyle(color: colors.onSurface),
-      ),
+      child: Text(message, style: TextStyle(color: colors.onSurface)),
     );
   }
 }

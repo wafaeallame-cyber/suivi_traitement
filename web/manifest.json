@@ -1,11 +1,11 @@
 {
-    "name": "suivi_traitement",
-    "short_name": "suivi_traitement",
+    "name": "Suivi Traitement",
+    "short_name": "Traitement",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F8F6",
+    "theme_color": "#397D70",
+    "description": "Suivez vos médicaments, traitements et rappels au quotidien.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

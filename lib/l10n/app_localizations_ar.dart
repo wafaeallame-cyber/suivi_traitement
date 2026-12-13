@@ -123,6 +123,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancel => 'إلغاء';
 
   @override
+  String get logout => 'تسجيل الخروج';
+
+  @override
+  String get logoutConfirmation => 'هل تريد تسجيل الخروج؟';
+
+  @override
+  String get showMenu => 'إظهار القائمة';
+
+  @override
+  String get hideMenu => 'إخفاء القائمة';
+
+  @override
   String get statistics => 'الإحصائيات';
 
   @override

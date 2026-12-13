@@ -123,6 +123,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
+  String get logout => 'Sign out';
+
+  @override
+  String get logoutConfirmation => 'Are you sure you want to sign out?';
+
+  @override
+  String get showMenu => 'Expand menu';
+
+  @override
+  String get hideMenu => 'Collapse menu';
+
+  @override
   String get statistics => 'Statistics';
 
   @override

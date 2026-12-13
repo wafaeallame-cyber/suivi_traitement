@@ -1,9 +1,10 @@
-
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class DatabaseHelper {
+  static const int schemaVersion = 11;
+
   static final DatabaseHelper instance = DatabaseHelper._();
   DatabaseHelper._();
 
@@ -32,7 +33,7 @@ class DatabaseHelper {
 
     return openDatabase(
       path,
-      version: 11,
+      version: schemaVersion,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -60,15 +61,9 @@ class DatabaseHelper {
         }
 
         if (oldVersion < 5) {
-          await db.execute(
-            'ALTER TABLE profil ADD COLUMN telephone TEXT',
-          );
-          await db.execute(
-            'ALTER TABLE profil ADD COLUMN sexe TEXT',
-          );
-          await db.execute(
-            'ALTER TABLE profil ADD COLUMN photo TEXT',
-          );
+          await db.execute('ALTER TABLE profil ADD COLUMN telephone TEXT');
+          await db.execute('ALTER TABLE profil ADD COLUMN sexe TEXT');
+          await db.execute('ALTER TABLE profil ADD COLUMN photo TEXT');
         }
 
         if (oldVersion < 6) {
@@ -84,9 +79,7 @@ class DatabaseHelper {
           await db.execute(
             'ALTER TABLE medicament ADD COLUMN date_peremption TEXT',
           );
-          await db.execute(
-            'ALTER TABLE medicament ADD COLUMN image_path TEXT',
-          );
+          await db.execute('ALTER TABLE medicament ADD COLUMN image_path TEXT');
           await db.execute(
             "ALTER TABLE medicament ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
           );
@@ -130,21 +123,15 @@ class DatabaseHelper {
     ];
 
     for (final table in tables) {
-      await db.execute(
-        'ALTER TABLE $table ADD COLUMN user_id TEXT',
-      );
-      await db.execute(
-        'ALTER TABLE $table ADD COLUMN supabase_id INTEGER',
-      );
+      await db.execute('ALTER TABLE $table ADD COLUMN user_id TEXT');
+      await db.execute('ALTER TABLE $table ADD COLUMN supabase_id INTEGER');
       await db.execute(
         "ALTER TABLE $table ADD COLUMN sync_status TEXT NOT NULL DEFAULT 'pending'",
       );
       await db.execute(
         'ALTER TABLE $table ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0',
       );
-      await db.execute(
-        'ALTER TABLE $table ADD COLUMN updated_at TEXT',
-      );
+      await db.execute('ALTER TABLE $table ADD COLUMN updated_at TEXT');
     }
   }
 
@@ -327,20 +314,14 @@ class DatabaseHelper {
     ''');
   }
 
-  Future<void> enregistrerProfil(
-    Map<String, dynamic> profil,
-  ) async {
+  Future<void> enregistrerProfil(Map<String, dynamic> profil) async {
     final db = await database;
     final userId = currentUserId;
 
-    await db.insert(
-      'profil_utilisateur',
-      {
-        'user_id': userId,
-        ...profil,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('profil_utilisateur', {
+      'user_id': userId,
+      ...profil,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<Map<String, dynamic>?> getProfil() async {

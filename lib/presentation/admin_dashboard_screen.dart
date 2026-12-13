@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,8 +14,7 @@ class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
   @override
-  State<AdminDashboardScreen> createState() =>
-      _AdminDashboardScreenState();
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
@@ -74,30 +72,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             .select()
             .order('created_at', ascending: false)
             .limit(5),
-        supabase
-            .from('admin_notifications')
-            .select('id')
-            .eq('is_read', false),
+        supabase.from('admin_notifications').select('id').eq('is_read', false),
       ]);
 
       final usersData = results[0].data;
 
-      final List<dynamic> users =
-          usersData is Map && usersData['users'] is List
-              ? usersData['users'] as List
-              : [];
+      final List<dynamic> users = usersData is Map && usersData['users'] is List
+          ? usersData['users'] as List
+          : [];
 
-      final medicaments =
-          List<Map<String, dynamic>>.from(results[1] as List);
+      final medicaments = List<Map<String, dynamic>>.from(results[1] as List);
 
-      final traitements =
-          List<Map<String, dynamic>>.from(results[2] as List);
+      final traitements = List<Map<String, dynamic>>.from(results[2] as List);
 
-      final logs =
-          List<Map<String, dynamic>>.from(results[3] as List);
+      final logs = List<Map<String, dynamic>>.from(results[3] as List);
 
-      final notifications =
-          List<Map<String, dynamic>>.from(results[4] as List);
+      final notifications = List<Map<String, dynamic>>.from(results[4] as List);
 
       final unread = results[5] as List;
 
@@ -107,8 +97,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         _totalUsers = users.length;
         _totalMedicaments = medicaments.length;
 
-        _traitementsActifs =
-            traitements.where((t) => t['actif'] == true).length;
+        _traitementsActifs = traitements
+            .where((t) => t['actif'] == true)
+            .length;
 
         _recentLogs = logs;
         _recentNotifications = notifications;
@@ -161,27 +152,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void _ouvrirUtilisateurs() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminUsersScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminUsersScreen()),
     );
   }
 
   void _ouvrirHistorique() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminHistoryScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminHistoryScreen()),
     );
   }
 
   Future<void> _ouvrirNotifications() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminNotificationsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminNotificationsScreen()),
     );
 
     if (!mounted) return;
@@ -191,45 +176,35 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void _ouvrirMedicaments() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminMedicamentsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminMedicamentsScreen()),
     );
   }
 
   void _ouvrirTraitements() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminTraitementsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminTraitementsScreen()),
     );
   }
 
   void _ouvrirStatistiques() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminStatisticsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminStatisticsScreen()),
     );
   }
 
   void _ouvrirProfil() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminProfileScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminProfileScreen()),
     );
   }
 
   void _ouvrirParametres() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const ParametresScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const ParametresScreen()),
     );
   }
 
@@ -242,21 +217,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Déconnexion'),
-        content: const Text(
-          'Voulez-vous vraiment vous déconnecter ?',
-        ),
+        content: const Text('Voulez-vous vraiment vous déconnecter ?'),
         actions: [
           TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Annuler'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: green,
-            ),
-            onPressed: () =>
-                Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: green),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Déconnexion'),
           ),
         ],
@@ -364,12 +333,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         elevation: 0,
         leading: Builder(
           builder: (context) => IconButton(
-            onPressed: () =>
-                Scaffold.of(context).openDrawer(),
-            icon: const Icon(
-              Icons.menu_rounded,
-              color: navy,
-            ),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+            icon: const Icon(Icons.menu_rounded, color: navy),
           ),
         ),
         title: const Column(
@@ -385,10 +350,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             Text(
               'Vue générale de votre application',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: Colors.grey, fontSize: 11),
             ),
           ],
         ),
@@ -405,21 +367,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   size: 25,
                 ),
                 if (_unreadNotifications > 0)
-                  Positioned(
-                    right: -7,
-                    top: -5,
-                    child: _notificationBadge(),
-                  ),
+                  Positioned(right: -7, top: -5, child: _notificationBadge()),
               ],
             ),
           ),
           IconButton(
             tooltip: 'Actualiser',
             onPressed: _chargerDashboard,
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: navy,
-            ),
+            icon: const Icon(Icons.refresh_rounded, color: navy),
           ),
           const SizedBox(width: 5),
         ],
@@ -432,37 +387,84 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: const [
                   SizedBox(height: 220),
-                  Center(
-                    child: CircularProgressIndicator(
-                      color: green,
-                    ),
-                  ),
+                  Center(child: CircularProgressIndicator(color: green)),
                 ],
               )
-            : ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  16, 18, 16, 30,
-                ),
-                children: [
-                  _buildWelcome(),
-                  const SizedBox(height: 25),
-                  if (_error != null) ...[
-                    _buildError(),
-                    const SizedBox(height: 20),
-                  ],
-                  _sectionHeader('Vue d’ensemble'),
-                  const SizedBox(height: 14),
-                  _buildOverview(),
-                  const SizedBox(height: 27),
-                  _sectionHeader('Activité récente'),
-                  const SizedBox(height: 12),
-                  _buildRecentActivity(),
-                  const SizedBox(height: 27),
-                  _sectionHeader('Notifications récentes'),
-                  const SizedBox(height: 12),
-                  _buildRecentNotifications(),
-                ],
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 900;
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      isWide ? 32 : 16,
+                      18,
+                      isWide ? 32 : 16,
+                      30,
+                    ),
+                    children: [
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1180),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildWelcome(),
+                              const SizedBox(height: 25),
+                              if (_error != null) ...[
+                                _buildError(),
+                                const SizedBox(height: 20),
+                              ],
+                              _sectionHeader('Vue d’ensemble'),
+                              const SizedBox(height: 14),
+                              _buildOverview(),
+                              const SizedBox(height: 27),
+                              if (isWide)
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          _sectionHeader('Activité récente'),
+                                          const SizedBox(height: 12),
+                                          _buildRecentActivity(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 20),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          _sectionHeader(
+                                            'Notifications récentes',
+                                          ),
+                                          const SizedBox(height: 12),
+                                          _buildRecentNotifications(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else ...[
+                                _sectionHeader('Activité récente'),
+                                const SizedBox(height: 12),
+                                _buildRecentActivity(),
+                                const SizedBox(height: 27),
+                                _sectionHeader('Notifications récentes'),
+                                const SizedBox(height: 12),
+                                _buildRecentNotifications(),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
       ),
     );
@@ -481,18 +483,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: Colors.red,
-          ),
+          const Icon(Icons.error_outline, color: Colors.red),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               _error!,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: Colors.red, fontSize: 12),
             ),
           ),
           TextButton(
@@ -511,18 +507,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _notificationBadge() {
     return Container(
       padding: const EdgeInsets.all(4),
-      constraints: const BoxConstraints(
-        minWidth: 17,
-        minHeight: 17,
-      ),
+      constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
       decoration: const BoxDecoration(
         color: Colors.red,
         shape: BoxShape.circle,
       ),
       child: Text(
-        _unreadNotifications > 99
-            ? '99+'
-            : '$_unreadNotifications',
+        _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
         textAlign: TextAlign.center,
         style: const TextStyle(
           color: Colors.white,
@@ -538,8 +529,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // =========================
 
   Widget _buildDrawer() {
-    final email =
-        supabase.auth.currentUser?.email ?? 'Administrateur';
+    final email = supabase.auth.currentUser?.email ?? 'Administrateur';
 
     return Drawer(
       backgroundColor: Colors.white,
@@ -548,9 +538,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(
-                22, 30, 22, 25,
-              ),
+              padding: const EdgeInsets.fromLTRB(22, 30, 22, 25),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [darkGreen, green],
@@ -582,10 +570,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   const SizedBox(height: 5),
                   Text(
                     email,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                   const SizedBox(height: 12),
                   Container(
@@ -701,10 +686,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               padding: const EdgeInsets.all(18),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.shield_outlined,
-                    color: green,
-                  ),
+                  const Icon(Icons.shield_outlined, color: green),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -732,36 +714,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     int badgeCount = 0,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 3,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
       child: ListTile(
         onTap: onTap,
         selected: selected,
         selectedTileColor: green.withValues(alpha: 0.10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        leading: Icon(
-          icon,
-          color: selected ? green : Colors.grey.shade600,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        leading: Icon(icon, color: selected ? green : Colors.grey.shade600),
         title: Text(
           title,
           style: TextStyle(
             color: selected ? darkGreen : navy,
             fontSize: 13,
-            fontWeight:
-                selected ? FontWeight.bold : FontWeight.w500,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
           ),
         ),
         trailing: badgeCount > 0
             ? Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.red,
                   borderRadius: BorderRadius.circular(20),
@@ -776,12 +746,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ),
               )
             : selected
-                ? const Icon(
-                    Icons.circle,
-                    color: green,
-                    size: 8,
-                  )
-                : null,
+            ? const Icon(Icons.circle, color: green, size: 8)
+            : null,
       ),
     );
   }
@@ -893,39 +859,49 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   // =========================
 
   Widget _buildOverview() {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.65,
-      children: [
-        _statCard(
-          title: 'Utilisateurs',
-          value: _totalUsers,
-          icon: Icons.people_alt_outlined,
-          color: green,
-        ),
-        _statCard(
-          title: 'Médicaments',
-          value: _totalMedicaments,
-          icon: Icons.medication_outlined,
-          color: const Color(0xFF5798C5),
-        ),
-        _statCard(
-          title: 'Traitements actifs',
-          value: _traitementsActifs,
-          icon: Icons.medical_services_outlined,
-          color: const Color(0xFF9B79C5),
-        ),
-        _statCard(
-          title: 'Notifications non lues',
-          value: _unreadNotifications,
-          icon: Icons.notifications_active_outlined,
-          color: const Color(0xFFD66B6B),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth >= 900
+            ? 4
+            : constraints.maxWidth >= 520
+            ? 3
+            : 2;
+
+        return GridView.count(
+          crossAxisCount: crossAxisCount,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: constraints.maxWidth >= 900 ? 1.75 : 1.45,
+          children: [
+            _statCard(
+              title: 'Utilisateurs',
+              value: _totalUsers,
+              icon: Icons.people_alt_outlined,
+              color: green,
+            ),
+            _statCard(
+              title: 'Médicaments',
+              value: _totalMedicaments,
+              icon: Icons.medication_outlined,
+              color: const Color(0xFF5798C5),
+            ),
+            _statCard(
+              title: 'Traitements actifs',
+              value: _traitementsActifs,
+              icon: Icons.medical_services_outlined,
+              color: const Color(0xFF9B79C5),
+            ),
+            _statCard(
+              title: 'Notifications non lues',
+              value: _unreadNotifications,
+              icon: Icons.notifications_active_outlined,
+              color: const Color(0xFFD66B6B),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -940,9 +916,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: color.withValues(alpha: 0.13),
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.13)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -956,11 +930,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   color: color.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(
-                  icon,
-                  color: color,
-                  size: 21,
-                ),
+                child: Icon(icon, color: color, size: 21),
               ),
               const Spacer(),
               Text(
@@ -992,10 +962,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildRecentActivity() {
     if (_recentLogs.isEmpty) {
-      return _emptyCard(
-        Icons.history,
-        'Aucune activité récente',
-      );
+      return _emptyCard(Icons.history, 'Aucune activité récente');
     }
 
     return Container(
@@ -1006,11 +973,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       child: Column(
         children: _recentLogs.map((log) {
-          final action =
-              log['action']?.toString() ?? 'Opération';
+          final action = log['action']?.toString() ?? 'Opération';
 
-          final description =
-              _traduireDetails(log['details']);
+          final description = _traduireDetails(log['details']);
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 14),
@@ -1093,11 +1058,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       child: Column(
         children: _recentNotifications.map((notification) {
-          final title =
-              notification['title']?.toString() ?? 'Notification';
+          final title = notification['title']?.toString() ?? 'Notification';
 
-          final message =
-              notification['message']?.toString() ?? '';
+          final message = notification['message']?.toString() ?? '';
 
           final isRead = notification['is_read'] == true;
 
@@ -1149,9 +1112,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         ],
                         const SizedBox(height: 4),
                         Text(
-                          _formaterDate(
-                            notification['created_at'],
-                          ),
+                          _formaterDate(notification['created_at']),
                           style: const TextStyle(
                             color: Colors.grey,
                             fontSize: 10,
@@ -1193,18 +1154,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ),
       child: Column(
         children: [
-          Icon(
-            icon,
-            size: 34,
-            color: Colors.grey.shade400,
-          ),
+          Icon(icon, size: 34, color: Colors.grey.shade400),
           const SizedBox(height: 9),
           Text(
             message,
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
           ),
         ],
       ),
