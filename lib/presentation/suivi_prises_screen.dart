@@ -20,36 +20,30 @@ class _SuiviPrisesScreenState
   DateTime _selectedDay = DateTime.now();
   DateTime _focusedDay = DateTime.now();
 
-  bool _sameDay(DateTime a, DateTime b) {
-    return a.year == b.year &&
-        a.month == b.month &&
-        a.day == b.day;
-  }
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   Color _dayColorForDate(List<dynamic> prises, DateTime day) {
-    final prisesJour = prises.where(
+    final jour = prises.where(
       (p) => _sameDay(p.dateHeure, day),
     ).toList();
 
-    if (prisesJour.isEmpty) return Colors.transparent;
+    if (jour.isEmpty) return Colors.transparent;
 
-    final effectuees =
-        prisesJour.where((p) => p.statut == 'prise').length;
+    final prisesEffectuees =
+        jour.where((p) => p.statut == 'prise').length;
     final oubliees =
-        prisesJour.where((p) => p.statut == 'oubliee').length;
+        jour.where((p) => p.statut == 'oubliee').length;
 
-    if (oubliees == 0 && effectuees > 0) {
+    if (oubliees == 0 && prisesEffectuees > 0) {
       return const Color(0xFF5A9274);
     }
-
-    if (effectuees == 0 && oubliees > 0) {
+    if (prisesEffectuees == 0 && oubliees > 0) {
       return const Color(0xFFE16B68);
     }
-
-    if (effectuees > 0 && oubliees > 0) {
+    if (prisesEffectuees > 0 && oubliees > 0) {
       return const Color(0xFFE5A34B);
     }
-
     return Colors.grey;
   }
 
@@ -101,9 +95,7 @@ class _SuiviPrisesScreenState
         decoration: BoxDecoration(
           color: colors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: color.withOpacity(0.2),
-          ),
+          border: Border.all(color: color.withOpacity(0.2)),
         ),
         child: Column(
           children: [
@@ -297,9 +289,7 @@ class _SuiviPrisesScreenState
       ),
       body: prisesAsync.when(
         loading: () => Center(
-          child: CircularProgressIndicator(
-            color: colors.primary,
-          ),
+          child: CircularProgressIndicator(color: colors.primary),
         ),
         error: (error, stack) => Center(
           child: Padding(
@@ -319,10 +309,8 @@ class _SuiviPrisesScreenState
 
           final effectuees =
               prisesJour.where((p) => p.statut == 'prise').length;
-
           final oubliees =
               prisesJour.where((p) => p.statut == 'oubliee').length;
-
           final enAttente =
               prisesJour.where((p) => p.statut == 'planifiee').length;
 
@@ -336,10 +324,7 @@ class _SuiviPrisesScreenState
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      _green,
-                      Color(0xFF24594F),
-                    ],
+                    colors: [_green, Color(0xFF24594F)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -393,98 +378,128 @@ class _SuiviPrisesScreenState
                     color: colors.outlineVariant.withOpacity(0.5),
                   ),
                 ),
-                child: TableCalendar(
-                  locale: calendarLocale,
-                  firstDay: DateTime(2020),
-                  lastDay: DateTime(2035),
-                  focusedDay: _focusedDay,
-                  selectedDayPredicate: (day) =>
-                      _sameDay(day, _selectedDay),
-                  onDaySelected: (selectedDay, focusedDay) {
-                    setState(() {
-                      _selectedDay = selectedDay;
-                      _focusedDay = focusedDay;
-                    });
-                  },
-                  onPageChanged: (focusedDay) {
-                    _focusedDay = focusedDay;
-                  },
-                  headerStyle: HeaderStyle(
-                    titleCentered: true,
-                    formatButtonVisible: false,
-                    titleTextStyle: TextStyle(
-                      color: colors.onSurface,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                    leftChevronIcon: Icon(
-                      Icons.chevron_left,
-                      color: colors.primary,
-                    ),
-                    rightChevronIcon: Icon(
-                      Icons.chevron_right,
-                      color: colors.primary,
-                    ),
-                  ),
-                  daysOfWeekStyle: DaysOfWeekStyle(
-                    weekdayStyle: TextStyle(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11,
-                    ),
-                    weekendStyle: TextStyle(
-                      color: colors.onSurfaceVariant,
-                      fontSize: 11,
-                    ),
-                  ),
-                  calendarStyle: CalendarStyle(
-                    outsideDaysVisible: false,
-                    todayDecoration: BoxDecoration(
-                      color: colors.primary.withOpacity(0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    todayTextStyle: TextStyle(
-                      color: colors.onSurface,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    selectedDecoration: BoxDecoration(
-                      color: colors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    selectedTextStyle: TextStyle(
-                      color: colors.onPrimary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    defaultTextStyle: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 12,
-                    ),
-                    weekendTextStyle: TextStyle(
-                      color: colors.onSurface,
-                      fontSize: 12,
-                    ),
-                  ),
-                  calendarBuilders: CalendarBuilders(
-                    markerBuilder: (context, day, events) {
-                      final color = _dayColorForDate(prises, day);
-
-                      if (color == Colors.transparent) {
-                        return const SizedBox.shrink();
-                      }
-
-                      return Positioned(
-                        bottom: 4,
-                        child: Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton(
+                          onPressed: () {
+                            setState(() {
+                              _focusedDay = DateTime(
+                                _focusedDay.year,
+                                _focusedDay.month - 1,
+                              );
+                            });
+                          },
+                          icon: Icon(
+                            Icons.chevron_left,
+                            color: colors.primary,
                           ),
                         ),
-                      );
-                    },
-                  ),
+                        Text(
+                          '${_focusedDay.month.toString().padLeft(2, '0')} / ${_focusedDay.year}',
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            setState(() {
+                              _focusedDay = DateTime(
+                                _focusedDay.year,
+                                _focusedDay.month + 1,
+                              );
+                            });
+                          },
+                          icon: Icon(
+                            Icons.chevron_right,
+                            color: colors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    TableCalendar(
+                      locale: calendarLocale,
+                      headerVisible: false,
+                      firstDay: DateTime(2020),
+                      lastDay: DateTime(2035),
+                      focusedDay: _focusedDay,
+                      selectedDayPredicate: (day) =>
+                          _sameDay(day, _selectedDay),
+                      onDaySelected: (selectedDay, focusedDay) {
+                        setState(() {
+                          _selectedDay = selectedDay;
+                          _focusedDay = focusedDay;
+                        });
+                      },
+                      onPageChanged: (focusedDay) {
+                        _focusedDay = focusedDay;
+                      },
+                      daysOfWeekStyle: DaysOfWeekStyle(
+                        weekdayStyle: TextStyle(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
+                        ),
+                        weekendStyle: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 11,
+                        ),
+                      ),
+                      calendarStyle: CalendarStyle(
+                        outsideDaysVisible: false,
+                        todayDecoration: BoxDecoration(
+                          color: colors.primary.withOpacity(0.18),
+                          shape: BoxShape.circle,
+                        ),
+                        todayTextStyle: TextStyle(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        selectedDecoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        selectedTextStyle: TextStyle(
+                          color: colors.onPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        defaultTextStyle: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 12,
+                        ),
+                        weekendTextStyle: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 12,
+                        ),
+                      ),
+                      calendarBuilders: CalendarBuilders(
+                        markerBuilder: (context, day, events) {
+                          final color =
+                              _dayColorForDate(prises, day);
+
+                          if (color == Colors.transparent) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return Positioned(
+                            bottom: 4,
+                            child: Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -559,7 +574,7 @@ class _SuiviPrisesScreenState
 
               const SizedBox(height: 13),
 
-              // Statistiques du jour
+              // Statistiques
               Row(
                 children: [
                   _statCard(
@@ -644,9 +659,7 @@ class _SuiviPrisesScreenState
               else
                 ...prisesJour.map((prise) {
                   final traitement = traitements
-                      .where(
-                        (t) => t.id == prise.traitementId,
-                      )
+                      .where((t) => t.id == prise.traitementId)
                       .firstOrNull;
 
                   return _doseCard(

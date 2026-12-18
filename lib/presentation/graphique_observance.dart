@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
+
 import '../l10n/app_localizations.dart';
 import 'traitement_providers.dart';
 import '../domain/prise_planifiee.dart';
@@ -135,7 +136,9 @@ class _GraphiqueObservanceState
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 16),
+
             DropdownButton<String>(
               value: periode,
               isExpanded: true,
@@ -161,7 +164,9 @@ class _GraphiqueObservanceState
                 }
               },
             ),
+
             const SizedBox(height: 20),
+
             prisesAsync.when(
               loading: () => const SizedBox(
                 height: 220,
@@ -173,6 +178,7 @@ class _GraphiqueObservanceState
               data: (prises) {
                 final effectuees =
                     getNombrePrises(prises, 'prise', labels.length);
+
                 final oubliees =
                     getNombrePrises(prises, 'oubliee', labels.length);
 
@@ -192,7 +198,13 @@ class _GraphiqueObservanceState
                       height: 220,
                       child: BarChart(
                         BarChartData(
+                          // Désactiver le toucher sur le graphique
+                          barTouchData: BarTouchData(
+                            enabled: false,
+                          ),
+
                           maxY: maxY,
+
                           barGroups: List.generate(
                             labels.length,
                             (index) {
@@ -218,6 +230,7 @@ class _GraphiqueObservanceState
                               );
                             },
                           ),
+
                           titlesData: FlTitlesData(
                             topTitles: const AxisTitles(
                               sideTitles: SideTitles(
@@ -254,12 +267,20 @@ class _GraphiqueObservanceState
                               ),
                             ),
                           ),
-                          borderData: FlBorderData(show: false),
-                          gridData: const FlGridData(show: true),
+
+                          borderData: FlBorderData(
+                            show: false,
+                          ),
+
+                          gridData: const FlGridData(
+                            show: true,
+                          ),
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 16),
+
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: 20,
