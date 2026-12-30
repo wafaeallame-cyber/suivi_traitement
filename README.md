@@ -1,33 +1,118 @@
 # Suivi Traitement
 
-Application Flutter pour organiser les médicaments et traitements, suivre les
-prises, gérer les stocks et recevoir des rappels. L'interface est disponible en
-français, anglais et arabe, avec thèmes clair et sombre.
+Application mobile Flutter de suivi de traitement médicamenteux (sujet n° 2, domaine Santé).
 
-## Vérification et lancement
+Elle centralise les médicaments et les traitements, planifie les prises, envoie des rappels, surveille le stock, calcule le taux d'observance et produit un rapport PDF.
 
-Prérequis : Flutter installé et accès au projet Supabase configuré dans
-`lib/main.dart`.
-
-```shell
-flutter pub get
-flutter analyze
-flutter test
-flutter run
-```
+> L'application est un outil d'organisation. Elle ne prescrit rien et ne remplace pas l'avis d'un médecin ou d'un pharmacien.
 
 ## Fonctionnalités
 
-- Comptes utilisateurs et accès administrateur via Supabase Auth.
-- Gestion des médicaments, traitements, prises planifiées et stocks.
-- Rappels locaux, historique, statistiques, export et sauvegarde/restauration.
-- Stockage SQLite local et synchronisation des données avec Supabase.
+- Inscription, connexion, réinitialisation du mot de passe et profil
+- Gestion des médicaments : stock, seuil d'alerte, péremption, photo
+- Gestion des traitements : dose, quantité, horaires, durée, moment du repas
+- Rappels locaux avec les actions « Pris », « Reporter 10 min » et « Ignorer »
+- Calendrier de suivi des prises
+- Statistiques et taux d'observance
+- Alertes de stock faible
+- Export PDF avec choix de la période
+- Sauvegarde et restauration
+- Français, arabe et anglais ; thèmes clair et sombre
+- Espace administrateur
 
-## Sécurité avant déploiement
+## Captures d'écran
 
-Les contrôles d'accès de l'interface ne remplacent pas les règles côté serveur.
-Activez et vérifiez les politiques Row Level Security (RLS) sur chaque table et
-fonction Supabase, en limitant les données au compte authentifié. La base SQLite
-locale et les fichiers de sauvegarde ne sont pas chiffrés par cette version :
-protégez l'appareil et évitez de partager des sauvegardes non fiables. Ne placez
-jamais de clé `service_role` dans l'application cliente.
+### Accueil
+![Écran d'accueil](screenshots/accueil.png)
+
+### Médicaments
+![Liste des médicaments](screenshots/medicaments.png)
+![Ajout d'un médicament](screenshots/ajout_medicament.png)
+
+### Traitements
+![Liste des traitements](screenshots/traitements.png)
+![Ajout d'un traitement](screenshots/ajout_traitement.png)
+
+### Suivi des prises
+![Calendrier des prises](screenshots/calendrier.png)
+
+### Statistiques
+![Statistiques](screenshots/statistiques.png)
+
+## Technologies
+
+| Outil | Rôle |
+|---|---|
+| Flutter / Dart (SDK ≥ 3.14) | Développement de l'application |
+| Riverpod | Gestion de l'état |
+| go_router | Navigation |
+| SQLite (sqflite) | Base de données locale |
+| Supabase | Authentification et copie distante des données |
+| flutter_local_notifications, timezone | Rappels |
+| fl_chart, table_calendar, pdf | Graphiques, calendrier, rapport PDF |
+
+## Architecture
+
+```
+lib/
+├── domain/        Modèles et génération des prises
+├── data/          Base locale et repositories
+├── presentation/  Écrans et providers Riverpod
+├── services/      Notifications, synchronisation, PDF, sauvegarde, thème, langue
+└── l10n/          Traductions (FR, AR, EN)
+```
+
+## Installation
+
+### Prérequis
+
+- Flutter SDK
+- Android Studio (SDK Android)
+- Un appareil Android ou un émulateur
+
+### Lancer l'application
+
+```bash
+git clone https://github.com/wafaeallame-cyber/suivi_traitement
+cd suivi_traitement
+flutter pub get
+flutter run
+```
+
+### Générer l'APK
+
+```bash
+flutter build apk --release
+```
+
+Le fichier se trouve dans `build/app/outputs/flutter-apk/app-release.apk`.
+
+### Installer l'APK sur un téléphone
+
+1. Copier le fichier APK sur le téléphone.
+2. L'ouvrir et autoriser l'installation d'applications inconnues.
+3. Autoriser les notifications et les alarmes exactes au premier usage.
+
+## Tests
+
+```bash
+flutter test
+```
+
+## Limites connues
+
+- La synchronisation se fait uniquement de l'appareil vers le serveur.
+- L'export PDF et la sauvegarde concernent toute la base locale.
+- La base locale n'est pas chiffrée.
+- Les tests automatisés sont peu nombreux.
+
+## Équipe (groupe 24)
+
+- Siham Bouzid
+- Wafaa Allam
+- Imane Arssi
+- Yasmine Zaid
+
+Encadrant : Pr. Aissa Kerkour Elmiad
+
+Faculté des Sciences d'Oujda, Université Mohammed Premier, 2026 / 2027
